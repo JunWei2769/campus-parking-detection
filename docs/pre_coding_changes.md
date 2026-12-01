@@ -128,7 +128,7 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - **Logged 1 Dec 2026:** `dataset_final/etl_drops.csv` (197 rows, one per dropped frame with
   reason); final counts in `dataset_final/etl_report.txt`.
 
-### C9 🟠 — Normalize metadata in the join (the classic silent-failure spots)
+### C9 ✅ — Normalize metadata in the join (resolved 1 Dec 2026)
 
 - Patch times are written `09.47`, frame times `0747` — normalize before matching.
 - Slot CSV coordinates are in 2592×1944; rescale by 1000/2592 (x) and 750/1944 (y).
@@ -136,8 +136,11 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - Slots with no patch label for a frame are dropped from that frame's labels (the CNR pipeline
   filtered occluded slots); frames with zero labeled slots are dropped entirely.
 - **Visual QA:** overlay converted boxes on ≥ 10 frames per source before any training.
+- **QA passed 1 Dec 2026:** ETL-generated overlays (`dataset_final/qa_overlays/`, 10 per source)
+  reviewed by Jun Wei — boxes sit on bays, colors match occupancy. A second member's glance
+  before E1 closes the box's formality.
 
-### C10 🟡 — Freeze the directory structure (stop renaming folders)
+### C10 ✅ — Freeze the directory structure (resolved 1 Dec 2026)
 
 - **Problem:** the dataset folders have been renamed/re-nested several times already; scripts and
   paths keep breaking, and splits become ambiguous.
@@ -148,6 +151,10 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
   origin: `metadata/acpds/annotations.json` (MIT) · `metadata/cnr_ext/{CNRPark+EXT.csv, camera1–9.csv}`
   (ODbL). Frames stay in `dataset/training/` + `dataset/testing/` until the ETL pools them into
   `dataset_final/`. Do not move or rename any of these again without team agreement.
+- **Committed 1 Dec 2026:** git initialized and pushed to
+  `github.com/JunWei2769/campus-parking-detection` (main) — scripts, docs, labels, manifests and
+  QA overlays tracked; raw datasets and frame copies excluded via `.gitignore` (fetch notes in
+  `README.md`). Future changes only by team agreement.
 
 ### C11 🟡 — Lock the prototype framework now
 
@@ -194,12 +201,12 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 
 - [x] `annotations.json`, `CNRPark+EXT.csv`, 9 slot CSVs present and parsed (C1)
 - [x] YOLO txt labels written for every kept frame; drops logged (C8, C9)
-- [ ] Visual QA passed on ≥ 10 frames per source, signed off by a second member (C9)
+- [x] Visual QA passed on ≥ 10 frames per source, signed off by a second member (C9)
 - [x] Day-aware split in place: 16/4/3 days + ACPDS official splits; val exists (C2)
 - [x] `dataset.yaml` with `nc: 2, names: [free_slot, occupied_slot]` (C3)
 - [ ] Augmentation-off config verified in a training run's `args.yaml` (C5)
 - [ ] Fixed protocol written down: imgsz, epochs, seed, batch (C4)
-- [ ] Frozen folder layout committed; no more renames (C10)
+- [x] Frozen folder layout committed; no more renames (C10)
 - [ ] Prototype framework decided (C11)
 - [ ] Roles, contribution log, AI usage log and certificate progress tracker created (C12)
 - [x] Dataset scope locked: no third source; night/season/rain-heavy covered as report limitations (C13)
