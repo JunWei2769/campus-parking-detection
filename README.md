@@ -20,6 +20,18 @@ parking datasets (CNR-EXT + ACPDS) with classes `free_slot` / `occupied_slot`.
 
 Exactly which files, and why, is documented in `docs/pre_coding_changes.md` (C1).
 
+## Set up the environment
+
+```bash
+python3.14 -m venv .venv     # 3.14: mature CUDA-torch wheel support
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Sanity check: `python -c "import torch; print(torch.cuda.is_available())"` → `True`
+(verified on the RTX 4050 Laptop GPU, torch 2.15.0+cu132).
+
 ## Build the training dataset
 
 ```bash

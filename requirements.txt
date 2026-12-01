@@ -1,0 +1,9 @@
+# Campus Parking Detection — environment, verified 1 Dec 2026
+# Built on Python 3.14 (3.15 was too new for mature CUDA-torch wheels).
+# On Linux, `torch` from PyPI bundles CUDA — no extra index needed.
+# Below are the packages our code imports directly; ultralytics pulls the rest.
+ultralytics==8.4.224        # E1+ training/inference
+torch==2.15.0               # CUDA build (cu132)
+torchvision==0.29.2
+pillow==13.0.0              # ETL QA overlays (scripts/build_dataset.py)
+opencv-python==5.1.0.95     # Phase 3 CLAHE (E3/E5)
