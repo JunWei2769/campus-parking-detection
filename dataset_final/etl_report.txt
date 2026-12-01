@@ -1,0 +1,21 @@
+ETL report — generated 2026-12-01 21:55
+command: python3 --force
+
+frames kept : 4,374  (cnr_ext 4,081 + acpds 293)
+frames dropped (C8): 197  -> etl_drops.csv
+boxes written: 156,201
+
+split   frames    CNR  GoPro     boxes   SUNNY  OVERCAST   RAINY     free  occupied
+train    3,065  2,834    231   108,566   1,251       889     694   56,584    51,982
+val        730    695     35    26,617     350       174     171    8,542    18,075
+test       579    552     27    21,018     179       181     192    6,418    14,600
+
+drops by folder: Counter({'training': 144, 'testing': 53})
+drops by weather: Counter({'RAINY': 83, 'OVERCAST': 63, 'SUNNY': 51})
+degenerate ACPDS polygons skipped: 0
+images copied: 4,374
+extensions lowercased to .jpg on copy (GOPRxxxx.JPG -> .jpg); manifest keeps orig_name.
+note: images copied as-is (no resize). YOLO resizes to imgsz at load; labels are normalized so any resize stays valid.
+qa overlays (20): acpds_GOPR0024.jpg, acpds_GOPR6543.jpg, acpds_GOPR6583.jpg, acpds_GOPR6615.jpg, acpds_GOPR6648.jpg, acpds_GOPR6680.jpg, acpds_GOPR6713.jpg, acpds_GOPR6745.jpg, acpds_GOPR6778.jpg, acpds_GOPR6810.jpg, cnr_ext_0000001_SUNNY_2015-12-17_camera4_2015-12-17_1021.jpg, cnr_ext_0000001_SUNNY_2016-01-12_camera3_2016-01-12_0747.jpg, cnr_ext_0000002_OVERCAST_2015-11-20_camera5_2015-11-20_1500.jpg, cnr_ext_0000002_OVERCAST_2015-12-19_camera1_2015-12-19_1548.jpg, cnr_ext_0000003_OVERCAST_2015-11-20_camera9_2015-11-20_0747.jpg, cnr_ext_0000004_OVERCAST_2015-11-29_camera6_2015-11-29_1518.jpg, cnr_ext_0000004_SUNNY_2016-01-15_camera2_2016-01-15_1034.jpg, cnr_ext_0000010_SUNNY_2016-01-15_camera7_2016-01-15_0811.jpg, cnr_ext_0000017_OVERCAST_2015-11-29_camera8_2015-11-29_1049.jpg, cnr_ext_0000023_SUNNY_2016-01-12_camera8_2016-01-12_1229.jpg
+
+all assertions passed against the 1 Dec 2026 verified counts.

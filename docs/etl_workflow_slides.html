@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ETL workflow — build_dataset.py</title>
+<style>
+  :root{
+    --ink:#1e293b; --muted:#64748b; --bg:#eef2f7; --card:#ffffff;
+    --green:#16a34a; --red:#dc2626; --blue:#2563eb; --amber:#d97706;
+    --line:#dbe3ee;
+  }
+  html,body{margin:0;padding:0;}
+  .deck{background:var(--bg);color:var(--ink);
+        font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;
+          padding:12px 22px;font-weight:600;}
+  .topbar small{color:var(--muted);font-weight:500;}
+  .stage{height:520px;display:flex;align-items:center;justify-content:center;}
+  .slide{display:none;width:min(880px,94%);}
+  .slide.on{display:block;}
+  .kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+          font-size:12px;font-weight:700;margin-bottom:6px;}
+  h2{margin:0 0 14px;font-size:26px;line-height:1.2;}
+  .cards{display:grid;gap:12px;}
+  .c2{grid-template-columns:1fr 1fr;} .c3{grid-template-columns:1fr 1fr 1fr;}
+  .card{background:var(--card);border-radius:12px;padding:14px 16px;
+        box-shadow:0 1px 3px rgba(15,23,42,.08);}
+  .card b{display:block;margin-bottom:4px;}
+  .card p{margin:0;color:#334155;}
+  .note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;
+        padding:10px 14px;margin-top:14px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .chip{background:#e2e8f0;border-radius:999px;padding:3px 10px;font-size:12.5px;
+        font-weight:600;color:#334155;}
+  .chip.g{background:#dcfce7;color:#166534;} .chip.r{background:#fee2e2;color:#991b1b;}
+  .chip.b{background:#dbeafe;color:#1e40af;} .chip.a{background:#fef3c7;color:#92400e;}
+  .flow{display:flex;align-items:stretch;gap:0;}
+  .fbox{background:var(--card);border-radius:12px;padding:12px;flex:1;
+        box-shadow:0 1px 3px rgba(15,23,42,.08);min-width:0;}
+  .fbox h4{margin:0 0 6px;font-size:14px;}
+  .fbox p{margin:0;font-size:12.5px;color:#475569;}
+  .arr{align-self:center;padding:0 8px;color:var(--muted);font-size:22px;font-weight:700;}
+  .twin{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  .twinbox{background:var(--card);border-radius:12px;padding:12px 14px;
+           box-shadow:0 1px 3px rgba(15,23,42,.08);font-size:12.5px;}
+  .twinbox h4{margin:0 0 8px;font-size:13px;}
+  .twinbox code{display:block;font:11.5px/1.5 ui-monospace,monospace;color:#475569;
+                padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;
+                text-overflow:ellipsis;}
+  .twinbox code.hl{background:#fee2e2;color:#991b1b;font-weight:700;}
+  .twinlink{color:var(--red);font-weight:700;font-size:12.5px;text-align:center;margin-top:6px;}
+  .big{font-size:34px;font-weight:800;line-height:1;}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px;}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  .referee{margin-top:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;
+           padding:10px 14px;display:flex;gap:10px;align-items:center;}
+  .referee .badge{background:var(--green);color:#fff;border-radius:8px;padding:4px 10px;
+                  font-weight:800;font-size:12px;white-space:nowrap;}
+  .photowrap{display:flex;gap:16px;align-items:flex-start;}
+  .photowrap img{width:340px;border-radius:10px;box-shadow:0 2px 8px rgba(15,23,42,.18);}
+  .legend{display:flex;gap:14px;margin-top:8px;font-size:13px;font-weight:600;}
+  .dotg,.dotr{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;}
+  .dotg{background:var(--green);} .dotr{background:var(--red);}
+  code.line{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:8px 12px;
+            display:block;font:12.5px ui-monospace,monospace;margin-top:10px;}
+  .controls{display:flex;align-items:center;gap:14px;padding:0 22px 14px;}
+  .btn{border:0;background:#1e293b;color:#fff;border-radius:9px;padding:8px 16px;
+       font-weight:700;cursor:pointer;font-size:14px;}
+  .btn:disabled{opacity:.35;cursor:default;}
+  #dots{display:flex;gap:6px;}
+  .d{width:9px;height:9px;border-radius:50%;background:#cbd5e1;}
+  .d.on{background:#1e293b;}
+  #num{color:var(--muted);font-size:13px;margin-left:auto;}
+  .footnote{color:var(--muted);font-size:12.5px;margin-top:12px;}
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="topbar"><span>From messy photo boxes to a fair training set</span>
+    <small>scripts/build_dataset.py · 1 Dec 2026</small></div>
+  <div class="stage">
+
+    <section class="slide">
+      <div>
+        <div class="kicker">The ETL, explained</div>
+        <h2 style="font-size:34px;max-width:640px">From messy photo boxes to a fair training set</h2>
+        <p style="max-width:560px;color:#334155">How one deterministic script turned 4,571 raw,
+        unlabeled, wrongly-split photos into <b>dataset_final/</b> — a labeled train/val/test
+        dataset nobody can accidentally cheat with.</p>
+        <div class="chips">
+          <span class="chip r">C2 day-aware split</span>
+          <span class="chip g">C3 slot classes</span>
+          <span class="chip a">C8 drop log</span>
+          <span class="chip b">C9 label conversion</span>
+        </div>
+        <p class="footnote">Navigate with ← → or the buttons below. Plain HTML — edit freely.</p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Why · the problem</div>
+        <h2>The old folders looked like a split — but weren't</h2>
+        <div class="cards c3">
+          <div class="card"><b>Every day in both boxes</b>
+            <p>All 23 capture days and all 9 cameras sit in <i>both</i> training/ and testing/.
+            The folder names promise a split; the contents don't deliver one.</p></div>
+          <div class="card"><b>Near-twin photos</b>
+            <p>Two photos from the same day &amp; camera are minutes apart — same cars, same
+            shadows. If one is in "practice" and its twin in the "exam", the exam score is
+            inflated and meaningless.</p></div>
+          <div class="card"><b>No boxes on anything</b>
+            <p>The photos are raw pixels. Where the parking spots are, and which are taken,
+            live in three separate label files — not in the images.</p></div>
+        </div>
+        <div class="twin">
+          <div class="twinbox"><h4>dataset/training/</h4>
+            <code class="hl">0000355_SUNNY_2015-11-12_camera1_2015-11-12_0839.jpg</code>
+            <code>0000280_SUNNY_2015-11-12_camera1_2015-11-12_1709.jpg</code></div>
+          <div class="twinbox"><h4>dataset/testing/</h4>
+            <code class="hl">0000696_SUNNY_2015-11-12_camera1_2015-11-12_0739.jpg</code>
+            <code>0000194_SUNNY_2015-11-12_camera1_2015-11-12_1209.jpg</code></div>
+        </div>
+        <div class="twinlink">↑ highlighted pair: same day, same camera, one hour apart →
+          practice photo and exam photo are near-identical. That's the leak C2 kills.</div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Why · the ingredients</div>
+        <h2>Photos in one place, the truth in another</h2>
+        <div class="cards c2">
+          <div class="card"><b>Raw pool — 4,571 photos, two messy folders</b>
+            <p>4,278 CNR-EXT frames (1000×750, weather/date/camera baked into every filename)
+            + 293 GoPro frames (4000×3000, named GOPR####.JPG).</p>
+            <div class="chips"><span class="chip">4,278 CNR</span>
+              <span class="chip">293 GoPro</span></div></div>
+          <div class="card"><b>Notebook 1 — annotations.json (GoPro)</b>
+            <p>Per photo: 4-corner spot shapes + free/taken flags, plus the dataset's own
+            official train/valid/test assignment. We keep theirs.</p></div>
+          <div class="card"><b>Notebook 2 — CNRPark+EXT.csv (status)</b>
+            <p>Per camera &amp; moment: which spots are free or taken
+            (~145k rows). Times are written <code>07.47</code>, cameras <code>'09'</code> —
+            a translation trap.</p></div>
+          <div class="card"><b>Notebook 3 — camera1–9.csv (geometry)</b>
+            <p>Per camera: each spot's rectangle — but in 2592×1944 coordinates, not the
+            photo's 1000×750. Needs rescaling.</p></div>
+        </div>
+        <div class="note">The script's whole job: <b>marry the photos with the notebooks</b>,
+          honestly and reproducibly.</div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">What · the pipeline</div>
+        <h2>One honest pass, five stations</h2>
+        <div class="flow">
+          <div class="fbox"><h4>1 · Sort</h4>
+            <p>Read every filename. GOPR* → GoPro path; the CNR pattern → parse day, camera,
+            time. Never read folder names as splits.</p></div>
+          <div class="arr">→</div>
+          <div class="fbox"><h4>2 · Drop &amp; log</h4>
+            <p>197 photos have no status entry in the notebook — unusable for teaching.
+            Each one written to etl_drops.csv with a reason.</p></div>
+          <div class="arr">→</div>
+          <div class="fbox"><h4>3 · Assign</h4>
+            <p>CNR: whole capture day → one binder (16 train / 4 val / 3 test days).
+            GoPro: the official 231/35/27 plan.</p></div>
+          <div class="arr">→</div>
+          <div class="fbox"><h4>4 · Label</h4>
+            <p>Rectangles rescaled 2592×1944 → 1000×750; polygons → boxes;
+            class = status itself: 0 free, 1 occupied.</p></div>
+          <div class="arr">→</div>
+          <div class="fbox"><h4>5 · Build</h4>
+            <p>Copy photos + write one txt per photo into dataset_final/{images,labels}
+            /{train,val,test}, plus the receipt, drop log and dataset.yaml.</p></div>
+        </div>
+        <div class="referee"><span class="badge">REFEREE</span>
+          <span>Before anything is written, every count must match the hand-verified numbers
+          (frames, boxes, weather per split, no day in two binders). One mismatch → the script
+          refuses to finish. No silent mistakes, ever.</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">What · the result</div>
+        <h2>Three binders, days never split across them</h2>
+        <div class="statgrid">
+          <div class="card"><div class="big">3,065</div>
+            <div class="sub"><b>train</b> · 16 days + 231 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 1,251</span>
+              <span class="chip">☁ 889</span><span class="chip b">☂ 694</span></div>
+            <div class="sub">108,566 boxes</div></div>
+          <div class="card"><div class="big">730</div>
+            <div class="sub"><b>val</b> · 4 days + 35 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 350</span>
+              <span class="chip">☁ 174</span><span class="chip b">☂ 171</span></div>
+            <div class="sub">26,617 boxes — <b>new!</b> never existed before</div></div>
+          <div class="card"><div class="big">579</div>
+            <div class="sub"><b>test</b> · 3 days + 27 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 179</span>
+              <span class="chip">☁ 181</span><span class="chip b">☂ 192</span></div>
+            <div class="sub">21,018 boxes — opened once, at the end</div></div>
+        </div>
+        <div class="note"><b>Why val matters:</b> it's where we pick the better model (E1 vs E2).
+        <b>Why days matter:</b> no near-twins across binders → the exam is honest.
+        Every binder contains sunny, cloudy <i>and</i> rainy photos.</div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">What · one photo, one label</div>
+        <h2>How a parking spot becomes a YOLO line</h2>
+        <div class="photowrap">
+          <img src="/home/junwei/campus-parking-detection/dataset_final/qa_overlays/cnr_ext_0000003_OVERCAST_2015-11-20_camera9_2015-11-20_0747.jpg"
+               alt="QA overlay: camera 9 frame with boxes drawn">
+          <div>
+            <p style="margin:0;color:#334155">Camera 9, 2015-11-20 at 07:47. The rectangles are
+            <b>painted by our code on a copy</b> — the training images stay clean. Spot 217
+            (empty, green) becomes this line in the txt file:</p>
+            <code class="line">0 0.847994 0.670782 0.138889 0.185185</code>
+            <div class="legend"><span><span class="dotg"></span>0 = free_slot</span>
+              <span><span class="dotr"></span>1 = occupied_slot</span></div>
+            <p class="footnote">class · x_center · y_center · width · height — all divided by the
+            image size, so they stay correct at any resolution YOLO trains at.</p>
+            <p class="footnote">Green/red exist <b>only</b> in qa_overlays/, for human checking.
+            If these frames land neatly on the parking bays, the whole conversion
+            (CSV/JSON → rescale → normalize) is proven in one glance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Why · trust</div>
+        <h2>Safety habits baked into the script</h2>
+        <div class="cards c2">
+          <div class="card"><b>Copies, never moves</b>
+            <p>The two raw folders are untouched — a permanent reference. dataset_final/ is a
+            brand-new tree.</p></div>
+          <div class="card"><b>Dry-run first</b>
+            <p><code>--dry-run</code> counts everything and writes nothing. We passed it before
+            a single file was copied.</p></div>
+          <div class="card"><b>The referee</b>
+            <p>Hard-coded expected counts from the 1 Dec verification. Any deviation → refuse
+            to build. It's a regression check, not just a build.</p></div>
+          <div class="card"><b>Nothing unaccounted</b>
+            <p>All 197 exclusions are in etl_drops.csv with reasons; the run's full numbers are
+            in etl_report.txt.</p></div>
+          <div class="card"><b>Zero randomness</b>
+            <p>No shuffles, no seeds, no luck. Run it twice → byte-identical decisions. The
+            split is a rule, not a lottery.</p></div>
+          <div class="card"><b>Human eyes still required</b>
+            <p>20 QA overlays (10 per source) wait in qa_overlays/ for a second member's
+            sign-off — the one step code can't do.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Where we are</div>
+        <h2>One script closed four blockers</h2>
+        <div class="cards c2">
+          <div class="card"><b>Done today</b>
+            <p>C1 ✓ labels fetched &amp; verified · C2 ✓ day-aware split, val exists ·
+            C3 ✓ two classes + dataset.yaml · C8 ✓ drops logged ·
+            C13 ✓ scope locked. Checklist: 5 of 11.</p>
+            <div class="chips"><span class="chip g">4,374 photos</span>
+              <span class="chip g">156,201 boxes</span>
+              <span class="chip b">train / val / test live</span></div></div>
+          <div class="card"><b>Left for humans</b>
+            <p>1 · Second member eyeballs qa_overlays/ and signs off (C9).<br>
+            2 · Lock the training protocol: imgsz ≥ 960, epochs, seed, batch (C4) and
+            augmentation-off (C5).<br>
+            3 · Gradio decision (C11) + contribution trackers (C12).</p></div>
+        </div>
+        <div class="referee"><span class="badge">NEXT</span>
+          <span>Once the overlays are signed off, E1 (the first fine-tuning run) can start on a
+          dataset where the exam can't be cheated.</span></div>
+      </div>
+    </section>
+
+  </div>
+  <div class="controls">
+    <button class="btn" id="prev">←</button>
+    <button class="btn" id="next">→</button>
+    <div id="dots"></div>
+    <span id="num"></span>
+  </div>
+</div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+    document.getElementById('dots').innerHTML=
+      slides.map((s,k)=>`<span class="d${k===i?' on':''}"></span>`).join('');
+    document.getElementById('num').textContent=(i+1)+' / '+slides.length;
+    document.getElementById('prev').disabled=i===0;
+    document.getElementById('next').disabled=i===slides.length-1;
+  }
+  document.getElementById('prev').onclick=()=>show(i-1);
+  document.getElementById('next').onclick=()=>show(i+1);
+  addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' ')show(i+1);
+    if(e.key==='ArrowLeft')show(i-1);
+  });
+  show(0);
+</script>
+</body>
+</html>
