@@ -85,7 +85,7 @@
         <div class="kicker">The ETL, explained</div>
         <h2 style="font-size:34px;max-width:640px">From messy photo boxes to a fair training set</h2>
         <p style="max-width:560px;color:#334155">How one deterministic script turned 4,571 raw,
-        unlabeled, wrongly-split photos into <b>dataset_final/</b> — a labeled train/val/test
+        unlabeled, wrongly-split photos into <b>dataset_final/</b> — a labeled train/test
         dataset nobody can accidentally cheat with.</p>
         <div class="chips">
           <span class="chip r">C2 day-aware split</span>
@@ -175,7 +175,7 @@
           <div class="arr">→</div>
           <div class="fbox"><h4>5 · Build</h4>
             <p>Copy photos + write one txt per photo into dataset_final/{images,labels}
-            /{train,val,test}, plus the receipt, drop log and dataset.yaml.</p></div>
+            /{train,test}, plus the receipt, drop log and dataset.yaml.</p></div>
         </div>
         <div class="referee"><span class="badge">REFEREE</span>
           <span>Before anything is written, every count must match the hand-verified numbers
@@ -238,8 +238,8 @@
         <h2>Safety habits baked into the script</h2>
         <div class="cards c2">
           <div class="card"><b>Copies, never moves</b>
-            <p>The two raw folders are untouched — a permanent reference. dataset_final/ is a
-            brand-new tree.</p></div>
+            <p>The raw folders (acpds/, cnrr_ext/) are never modified — dataset_final/ is a
+            brand-new tree built from copies.</p></div>
           <div class="card"><b>Dry-run first</b>
             <p><code>--dry-run</code> counts everything and writes nothing. We passed it before
             a single file was copied.</p></div>
@@ -253,8 +253,8 @@
             <p>No shuffles, no seeds, no luck. Run it twice → byte-identical decisions. The
             split is a rule, not a lottery.</p></div>
           <div class="card"><b>Human eyes still required</b>
-            <p>20 QA overlays (10 per source) wait in qa_overlays/ for a second member's
-            sign-off — the one step code can't do.</p></div>
+            <p>20 QA overlays (10 per source) were eyeballed and signed off (1 Dec) — the one
+            step code can never do for itself.</p></div>
         </div>
       </div>
     </section>
