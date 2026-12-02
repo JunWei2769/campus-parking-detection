@@ -15,7 +15,8 @@
   .topbar{display:flex;justify-content:space-between;align-items:center;
           padding:12px 22px;font-weight:600;}
   .topbar small{color:var(--muted);font-weight:500;}
-  .stage{height:520px;display:flex;align-items:center;justify-content:center;}
+  .stage{min-height:520px;padding:16px 0;display:flex;align-items:center;
+         justify-content:center;box-sizing:border-box;}
   .slide{display:none;width:min(880px,94%);}
   .slide.on{display:block;}
   .kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
@@ -72,6 +73,13 @@
   .d.on{background:#1e293b;}
   #num{color:var(--muted);font-size:13px;margin-left:auto;}
   .footnote{color:var(--muted);font-size:12.5px;margin-top:12px;}
+  @media(max-width:640px){
+    .c2,.c3{grid-template-columns:1fr;}
+    .flow{flex-direction:column;}
+    .arr{text-align:center;padding:2px 0;}
+    .photowrap{flex-direction:column;}
+    .photowrap img{width:100%;}
+  }
 </style>
 </head>
 <body>
@@ -301,10 +309,9 @@
             <b>Option B — keep the current 2-set decision</b>
             <p>✓ maximum training data (3,795 frames) and the simplest story<br>
             ✗ every decision reads the same test set → one-directional optimism (small on
-            46,492 test boxes, but it exists and must be owned)<br>
-            ✗ with val=train, the per-epoch "val mAP" is just <b>train</b> performance —
-            never quote it; overfitting is invisible, epochs fixed by guess, final weights =
-            last.pt<br>
+            46,492 test boxes, but it must be owned)<br>
+            ✗ val=train → the per-epoch "val mAP" is <b>train</b> performance — never quote
+            it; overfitting invisible, epochs by guess<br>
             ✗ any error analysis consumes the test one-shot</p>
           </div>
         </div>
@@ -314,11 +321,10 @@
         fully rigorous alternative, k-fold by capture day, would multiply training time ×k —
         not worth it here.)</div>
         <div class="referee"><span class="badge">SUGGESTION</span>
-          <span><b>Option A</b>, with the smallest val you are comfortable with: it re-buys
+          <span><b>Option A</b>, with the smallest val you're comfortable with — it re-buys
           honest model selection, a real early-stopping signal and free probing for ~0.5 mAP
-          of data. If the team prefers B, it is defensible — the docs already own the limitation
-          (pre_coding_changes.md, C2 revision). Either way: changing your mind later is one
-          constant + one rebuild (~30 min).</span></div>
+          of data. Prefer B? Defensible — the docs already own its limitation (C2 revision).
+          Changing your mind later = one constant + one rebuild (~30 min).</span></div>
       </div>
     </section>
 
