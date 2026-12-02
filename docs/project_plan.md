@@ -71,22 +71,23 @@ precision/recall, confusion matrix, vacant-count MAE) valid, and requires no man
    sections).
 4. **Day-aware re-split** (replaces the current random split):
 
-| Split | Capture days (weather) | Frames (post-C8-drop, verified 1 Dec 2026) |
+| Split | Capture days (weather) | Frames (2-way, revised 2 Dec 2026) |
 |---|---|---|
-| Test | 2015-11-25 (overcast), 2016-01-18 (sunny), 2016-02-12 (rainy) | 552 |
-| Val | 2015-12-18 (overcast), 2015-12-22 (rainy), 2016-01-13 (sunny), 2016-01-15 (sunny) | 695 |
-| Train | Remaining 16 days (7 sunny, 5 overcast, 4 rainy) | 2,834 |
-| ACPDS | Official train/valid/test keys from `annotations.json` (test = unseen parking lots) | 293 (231/35/27) |
+| Test | 2015-11-22 (sunny), 2015-11-25 (overcast), 2015-12-03 (overcast), 2016-01-14 (rainy), 2016-01-16 (sunny), 2016-01-18 (sunny), 2016-02-12 (rainy) | 1,268 |
+| Train | Remaining 16 days (7 sunny, 5 overcast, 4 rainy) | 2,813 |
+| ACPDS | Official train+valid → train, official test → test, from `annotations.json` (test = unseen parking lots) | 293 (266/27) |
 
-   Every weather appears in every split; the test set is *unseen days* — exactly the claim a parking
-   availability system must support. Val is used for all model selection; **test is evaluated once,
-   at the end.**
+   Every weather appears in test; the test set is *unseen days* — exactly the claim a parking
+   availability system must support. **Revised 2 Dec 2026 (team decision): no val set.** Training
+   runs fixed epochs (no early stopping), final weights = `last.pt`; the E1/E2 architecture choice
+   and the reported numbers both come from the single final test evaluation — owned as a
+   limitation in the report.
 5. **Assemble the tree** (freeze these paths — stop renaming folders):
 
 ```
 dataset_final/
-  images/{train,val,test}      # jpg files
-  labels/{train,val,test}      # txt files
+  images/{train,test}         # jpg files
+  labels/{train,test}         # txt files
   clahe/{images,labels}/...    # CLAHE-preprocessed copy (Phase 3)
   dataset.yaml                  # nc: 2, names: [free_slot, occupied_slot]
   source_manifest.csv           # frame -> source, date, camera, weather
@@ -95,8 +96,8 @@ dataset_final/
 6. **Distribution stats** (report §4 requires them): frames per split, boxes per class per source,
    weather table, per-camera counts. The `source_manifest.csv` drives the per-source analysis later.
 
-**Done when:** `model.val()` runs on val without errors, and 10 randomly sampled labeled frames look
-correct to two separate members.
+**Done when:** `model.val()` runs without errors (val key = train, per the 2-set decision), and 10
+randomly sampled labeled frames look correct to two separate members.
 
 ### Phase 2 — Baseline experiments (E1, E2)  `Week 3 · Owner: Model member`
 
@@ -111,10 +112,11 @@ correct to two separate members.
   shear, perspective, flipud, fliplr, mosaic, mixup, copy_paste = 0`. Ultralytics defaults already
   apply HSV/mosaic/flip augmentation — if left on, E4 later measures nothing.
 - Keep each run's `args.yaml`, `results.csv`, `train_batch*.jpg` (auto-saved) — report evidence.
-- **Model selection:** winner by **val** mAP@0.5 (tiebreak: mAP@0.5:0.95, then FPS). Record the
-  decision rationale.
+- **Model selection:** winner by **test** mAP@0.5 (tiebreak: mAP@0.5:0.95, then FPS). No val set
+  (2 Dec decision) — the single test evaluation settles it; record the rationale and own the
+  limitation in the report.
 
-**Done when:** E1 and E2 results tables exist with val metrics for both.
+**Done when:** E1 and E2 results tables exist with test metrics for both.
 
 ### Phase 3 — Ablation experiments (E3–E5)  `Week 4 · Owner: Model + Dataset members`
 
@@ -127,13 +129,13 @@ correct to two separate members.
 | E5 | winner | CLAHE-enhanced | HSV + geometric | does the combination beat each alone? |
 
 - **CLAHE (E3/E5):** OpenCV, `clipLimit=2.0`, `tileGridSize=(8,8)` on the LAB L-channel, applied
-  **offline to train + val + test identically** (enhancement, not augmentation). Save before/after
+  **offline to train + test identically** (enhancement, not augmentation). Save before/after
   sample pairs — report figures.
 - **E4/E5 augmentation:** `hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, degrees=10, translate=0.1, scale=0.5,
   fliplr=0.5`; keep `mosaic=0` so only the declared techniques are tested.
 - One variable per experiment; everything else identical to the winning baseline.
 
-**Done when:** five complete results tables (val metrics) + saved figures of preprocessed samples.
+**Done when:** five complete results tables (test metrics) + saved figures of preprocessed samples.
 
 ### Phase 4 — Final evaluation & error analysis  `Week 5 · Owner: Evaluation member`
 

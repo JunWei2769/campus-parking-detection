@@ -77,7 +77,7 @@
 <body>
 <div class="deck">
   <div class="topbar"><span>From messy photo boxes to a fair training set</span>
-    <small>scripts/build_dataset.py · 1 Dec 2026</small></div>
+    <small>scripts/build_dataset.py · revised 2 Dec 2026</small></div>
   <div class="stage">
 
     <section class="slide">
@@ -166,8 +166,8 @@
             Each one written to etl_drops.csv with a reason.</p></div>
           <div class="arr">→</div>
           <div class="fbox"><h4>3 · Assign</h4>
-            <p>CNR: whole capture day → one binder (16 train / 4 val / 3 test days).
-            GoPro: the official 231/35/27 plan.</p></div>
+            <p>CNR: whole capture day → one binder (16 train / 7 test days).
+            GoPro: official train+valid → train, test → test.</p></div>
           <div class="arr">→</div>
           <div class="fbox"><h4>4 · Label</h4>
             <p>Rectangles rescaled 2592×1944 → 1000×750; polygons → boxes;
@@ -187,27 +187,24 @@
     <section class="slide">
       <div>
         <div class="kicker">What · the result</div>
-        <h2>Three binders, days never split across them</h2>
-        <div class="statgrid">
-          <div class="card"><div class="big">3,065</div>
-            <div class="sub"><b>train</b> · 16 days + 231 GoPro</div>
-            <div class="chips"><span class="chip g">☀ 1,251</span>
-              <span class="chip">☁ 889</span><span class="chip b">☂ 694</span></div>
-            <div class="sub">108,566 boxes</div></div>
-          <div class="card"><div class="big">730</div>
-            <div class="sub"><b>val</b> · 4 days + 35 GoPro</div>
-            <div class="chips"><span class="chip g">☀ 350</span>
-              <span class="chip">☁ 174</span><span class="chip b">☂ 171</span></div>
-            <div class="sub">26,617 boxes — <b>new!</b> never existed before</div></div>
-          <div class="card"><div class="big">579</div>
-            <div class="sub"><b>test</b> · 3 days + 27 GoPro</div>
-            <div class="chips"><span class="chip g">☀ 179</span>
-              <span class="chip">☁ 181</span><span class="chip b">☂ 192</span></div>
-            <div class="sub">21,018 boxes — opened once, at the end</div></div>
+        <h2>Two binders, days never split across them</h2>
+        <div class="statgrid" style="grid-template-columns:1fr 1fr">
+          <div class="card"><div class="big">3,079</div>
+            <div class="sub"><b>train</b> · 16 days + 266 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 1,238</span>
+              <span class="chip">☁ 884</span><span class="chip b">☂ 691</span></div>
+            <div class="sub">109,709 boxes — 70.4%</div></div>
+          <div class="card"><div class="big">1,295</div>
+            <div class="sub"><b>test</b> · 7 days + 27 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 542</span>
+              <span class="chip">☁ 360</span><span class="chip b">☂ 366</span></div>
+            <div class="sub">46,492 boxes — 29.6% · evaluated once, at the end</div></div>
         </div>
-        <div class="note"><b>Why val matters:</b> it's where we pick the better model (E1 vs E2).
-        <b>Why days matter:</b> no near-twins across binders → the exam is honest.
-        Every binder contains sunny, cloudy <i>and</i> rainy photos.</div>
+        <div class="note"><b>Why days matter:</b> no near-twins across binders → the exam is
+        honest, and both binders contain sunny, cloudy <i>and</i> rainy photos.
+        <b>Revised 2 Dec (team decision):</b> no val set — training runs fixed epochs, final
+        weights = last.pt, and the single test evaluation at the end settles E1-vs-E2 and the
+        reported numbers (limitation owned in the report).</div>
       </div>
     </section>
 
@@ -267,22 +264,21 @@
         <div class="kicker">Where we are</div>
         <h2>One script closed four blockers</h2>
         <div class="cards c2">
-          <div class="card"><b>Done today</b>
-            <p>C1 ✓ labels fetched &amp; verified · C2 ✓ day-aware split, val exists ·
-            C3 ✓ two classes + dataset.yaml · C8 ✓ drops logged ·
-            C13 ✓ scope locked. Checklist: 5 of 11.</p>
+          <div class="card"><b>Done</b>
+            <p>C1 ✓ labels verified · C2 ✓ day-aware 2-way split (revised 2 Dec, no val) ·
+            C3 ✓ classes + dataset.yaml · C8 ✓ drops logged · C9 ✓ QA signed ·
+            C10 ✓ committed · C13 ✓ scope locked. Checklist: 7 of 11.</p>
             <div class="chips"><span class="chip g">4,374 photos</span>
               <span class="chip g">156,201 boxes</span>
-              <span class="chip b">train / val / test live</span></div></div>
-          <div class="card"><b>Left for humans</b>
-            <p>1 · Second member eyeballs qa_overlays/ and signs off (C9).<br>
-            2 · Lock the training protocol: imgsz ≥ 960, epochs, seed, batch (C4) and
+              <span class="chip b">train / test live · 70/30</span></div></div>
+          <div class="card"><b>Left before E1</b>
+            <p>1 · Lock the training protocol: imgsz ≥ 960, fixed epochs, batch, seed (C4) and
             augmentation-off (C5).<br>
-            3 · Gradio decision (C11) + contribution trackers (C12).</p></div>
+            2 · Gradio decision (C11) + contribution trackers (C12).</p></div>
         </div>
         <div class="referee"><span class="badge">NEXT</span>
-          <span>Once the overlays are signed off, E1 (the first fine-tuning run) can start on a
-          dataset where the exam can't be cheated.</span></div>
+          <span>Dataset locked, environment ready — E1 (the first fine-tuning run) starts once the
+          training protocol is written down (C4/C5).</span></div>
       </div>
     </section>
 

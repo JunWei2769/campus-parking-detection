@@ -68,6 +68,17 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
   frames, 108,566/26,617/21,018 boxes, all assertions green (counts, day disjointness, weather
   presence); drop log at `dataset_final/etl_drops.csv`; QA overlays at `dataset_final/qa_overlays/`
   awaiting second-member sign-off.
+- **Revised 2 Dec 2026 (team decision — supersedes the val-set bullets above):** two sets only,
+  day-aware ~70/30. **Test = 7 whole days** — 2015-11-22, 2015-11-25, 2015-12-03, 2016-01-14,
+  2016-01-16, 2016-01-18, 2016-02-12 (1,268 CNR frames, S/O/R 542/360/366) · **Train = the
+  remaining 16 days (2,813)**; ACPDS official train+valid fold into train (266) vs test (27) →
+  totals **3,079 / 1,295** (109,709 / 46,492 boxes). No validation set: `dataset.yaml` points
+  val at train; protocol = fixed epochs (no early stopping) + `last.pt`; the single final test
+  evaluation settles both the E1/E2 architecture choice and the reported numbers — stated as a
+  limitation in the report. Raw layout reorganized by the team: frames now in `dataset/acpds/`
+  and a flattened, renamed `dataset/cnrr_ext/` (ids reused from the old pool — filenames inside
+  `dataset_final/` unchanged; map in `rename_map.csv`); `dataset/training/` + `dataset/testing/`
+  deleted after the rebuild verified.
 
 ### C3 ✅ — Reframe the task: slot-state detection, not generic vehicle detection (resolved 1 Dec 2026)
 
@@ -155,6 +166,10 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
   `github.com/JunWei2769/campus-parking-detection` (main) — scripts, docs, labels, manifests and
   QA overlays tracked; raw datasets and frame copies excluded via `.gitignore` (fetch notes in
   `README.md`). Future changes only by team agreement.
+- **Layout revised 2 Dec 2026 (team agreement):** raw frames live in `dataset/acpds/` (293 GoPro,
+  original names) and `dataset/cnrr_ext/` (flattened + renamed by `scripts/rename_cnrr_ext.py`);
+  `dataset/training/` + `dataset/testing/` deleted 2 Dec after the rebuild verified. Metadata
+  folders unchanged.
 
 ### C11 🟡 — Lock the prototype framework now
 
@@ -187,9 +202,9 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
     Do not oversell CLAHE — it is contrast enhancement, not illumination invariance.
   - **Single season** (all capture days are Nov 2015–Feb 2016) → mention alongside night
     coverage.
-  - **Test slightly rain-heavy** (2016-02-12 is a rainy day, see C2) → that is the honest
-    setting; report a per-weather mAP breakdown (driven by `source_manifest.csv`) instead of
-    rebalancing the split.
+  - **Test weather mix** (7-day test, S/O/R 542/360/366, see C2 revision) tracks the global mix
+    closely → the honest setting; still report a per-weather mAP breakdown (driven by
+    `source_manifest.csv`).
 - **Escape hatch (only if both hold):** rainy-day mAP collapses AND schedule slack exists — then
   go deeper, not wider: more frames from the same two sources **with official labels**. Note
   CNR-EXT is already exhausted locally (all 23 days, 4,081 labeled snapshots), and ACPDS's
@@ -202,7 +217,7 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - [x] `annotations.json`, `CNRPark+EXT.csv`, 9 slot CSVs present and parsed (C1)
 - [x] YOLO txt labels written for every kept frame; drops logged (C8, C9)
 - [x] Visual QA passed on ≥ 10 frames per source, signed off by a second member (C9)
-- [x] Day-aware split in place: 16/4/3 days + ACPDS official splits; val exists (C2)
+- [x] Day-aware 2-way split in place: 16/7 train/test days + ACPDS train+valid/test; no-val decision documented (C2)
 - [x] `dataset.yaml` with `nc: 2, names: [free_slot, occupied_slot]` (C3)
 - [ ] Augmentation-off config verified in a training run's `args.yaml` (C5)
 - [ ] Fixed protocol written down: imgsz, epochs, seed, batch (C4)

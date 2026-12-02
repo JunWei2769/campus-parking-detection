@@ -9,13 +9,15 @@ parking datasets (CNR-EXT + ACPDS) with classes `free_slot` / `occupied_slot`.
 |---|---|
 | `scripts/` | ETL and (later) training code |
 | `docs/` | project plan, pre-coding review, ETL walkthrough slides |
-| `dataset/` | raw frames + label sources — **not in git**, see below |
+| `dataset/` | raw frames in source folders (`acpds/`, `cnr_ext/`) + label sources (`metadata/`) — **not in git**, see below |
 | `dataset_final/` | ETL output: labels, manifest, drop log, report, QA overlays tracked; `images/` is rebuilt by the ETL |
 
 ## Get the raw data (excluded from the repo)
 
-1. **ACPDS** — download `rois_gopro.zip`, keep `annotations.json` → `dataset/metadata/acpds/`
-2. **CNR-EXT** — full-image frames (1000×750) go to `dataset/training/` + `dataset/testing/`;
+1. **ACPDS** — download `rois_gopro.zip`, keep `annotations.json` → `dataset/metadata/acpds/`;
+   the 293 GoPro frames (original `GOPR####.JPG` names) → `dataset/acpds/`
+2. **CNR-EXT** — extract the full-image tar into `dataset/cnrr_ext/` (nested
+   `<WEATHER>/<date>/camera<N>/`), then flatten + rename: `python3 scripts/rename_cnrr_ext.py`;
    `CNRPark+EXT.csv` and the nine `cameraN.csv` slot sheets → `dataset/metadata/cnr_ext/`
 
 Exactly which files, and why, is documented in `docs/pre_coding_changes.md` (C1).
