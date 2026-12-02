@@ -93,7 +93,7 @@
         <div class="kicker">The ETL, explained</div>
         <h2 style="font-size:34px;max-width:640px">From messy photo boxes to a fair training set</h2>
         <p style="max-width:560px;color:#334155">How one deterministic script turned 4,571 raw,
-        unlabeled, wrongly-split photos into <b>dataset_final/</b> — a labeled train/test
+        unlabeled, wrongly-split photos into <b>dataset_final/</b> — a labeled train/val/test
         dataset nobody can accidentally cheat with.</p>
         <div class="chips">
           <span class="chip r">C2 day-aware split</span>
@@ -174,8 +174,8 @@
             Each one written to etl_drops.csv with a reason.</p></div>
           <div class="arr">→</div>
           <div class="fbox"><h4>3 · Assign</h4>
-            <p>CNR: whole capture day → one binder (16 train / 7 test days).
-            GoPro: official train+valid → train, test → test.</p></div>
+            <p>CNR: whole capture day → one binder (13 train / 3 val / 7 test days).
+            GoPro: official train/valid/test lists.</p></div>
           <div class="arr">→</div>
           <div class="fbox"><h4>4 · Label</h4>
             <p>Rectangles rescaled 2592×1944 → 1000×750; polygons → boxes;
@@ -183,7 +183,7 @@
           <div class="arr">→</div>
           <div class="fbox"><h4>5 · Build</h4>
             <p>Copy photos + write one txt per photo into dataset_final/{images,labels}
-            /{train,test}, plus the receipt, drop log and dataset.yaml.</p></div>
+            /{train,val,test}, plus the receipt, drop log and dataset.yaml.</p></div>
         </div>
         <div class="referee"><span class="badge">REFEREE</span>
           <span>Before anything is written, every count must match the hand-verified numbers
@@ -195,13 +195,18 @@
     <section class="slide">
       <div>
         <div class="kicker">What · the result</div>
-        <h2>Two binders, days never split across them</h2>
-        <div class="statgrid" style="grid-template-columns:1fr 1fr">
-          <div class="card"><div class="big">3,079</div>
-            <div class="sub"><b>train</b> · 16 days + 266 GoPro</div>
-            <div class="chips"><span class="chip g">☀ 1,238</span>
-              <span class="chip">☁ 884</span><span class="chip b">☂ 691</span></div>
-            <div class="sub">109,709 boxes — 70.4%</div></div>
+        <h2>Three binders, days never split across them</h2>
+        <div class="statgrid">
+          <div class="card"><div class="big">2,528</div>
+            <div class="sub"><b>train</b> · 13 days + 231 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 1,067</span>
+              <span class="chip">☁ 710</span><span class="chip b">☂ 520</span></div>
+            <div class="sub">89,438 boxes — 57.8%</div></div>
+          <div class="card"><div class="big">551</div>
+            <div class="sub"><b>val</b> · 3 days + 35 GoPro</div>
+            <div class="chips"><span class="chip g">☀ 171</span>
+              <span class="chip">☁ 174</span><span class="chip b">☂ 171</span></div>
+            <div class="sub">20,271 boxes — 12.6% · one day per weather</div></div>
           <div class="card"><div class="big">1,295</div>
             <div class="sub"><b>test</b> · 7 days + 27 GoPro</div>
             <div class="chips"><span class="chip g">☀ 542</span>
@@ -209,10 +214,9 @@
             <div class="sub">46,492 boxes — 29.6% · evaluated once, at the end</div></div>
         </div>
         <div class="note"><b>Why days matter:</b> no near-twins across binders → the exam is
-        honest, and both binders contain sunny, cloudy <i>and</i> rainy photos.
-        <b>Revised 2 Dec (team decision):</b> no val set — training runs fixed epochs, final
-        weights = last.pt, and the single test evaluation at the end settles E1-vs-E2 and the
-        reported numbers (limitation owned in the report).</div>
+        honest, and every binder contains sunny, cloudy <i>and</i> rainy photos.
+        <b>Round-2 decision (2 Dec):</b> val restored — 3 days, one per weather. best.pt and
+        early stopping get a real signal; test is opened once, at the end.</div>
       </div>
     </section>
 
@@ -273,16 +277,15 @@
         <h2>One script closed four blockers</h2>
         <div class="cards c2">
           <div class="card"><b>Done</b>
-            <p>C1 ✓ labels verified · C2 ✓ day-aware 2-way split (revised 2 Dec, no val) ·
+            <p>C1 ✓ labels verified · C2 ✓ day-aware 3-way split (round 2: val restored) ·
             C3 ✓ classes + dataset.yaml · C8 ✓ drops logged · C9 ✓ QA signed ·
             C10 ✓ committed · C13 ✓ scope locked. Checklist: 7 of 11.</p>
             <div class="chips"><span class="chip g">4,374 photos</span>
               <span class="chip g">156,201 boxes</span>
-              <span class="chip b">train / test live · 70/30</span></div></div>
+              <span class="chip b">train / val / test live</span></div></div>
           <div class="card"><b>Left before E1</b>
-            <p>0 · Team round 2: keep or restore the validation set (next slide).<br>
-            1 · Lock the training protocol: imgsz ≥ 960, fixed epochs, batch, seed (C4) and
-            augmentation-off (C5).<br>
+            <p>1 · Fill the protocol form (docs/training_protocol_c4.md): imgsz, epochs,
+            batch, seed (C4) — augmentation-off (C5) is preset.<br>
             2 · Gradio decision (C11) + contribution trackers (C12).</p></div>
         </div>
         <div class="referee"><span class="badge">NEXT</span>
@@ -293,38 +296,31 @@
 
     <section class="slide">
       <div>
-        <div class="kicker">Open decision · team round 2 — no code or dataset changes until you vote</div>
-        <h2>Validation set: keep the 2-set decision, or restore a small one?</h2>
+        <div class="kicker">Decision record · team round 2 — resolved 2 Dec 2026</div>
+        <h2>Validation set restored — three sets (Option A)</h2>
         <div class="cards c2">
           <div class="card" style="border-top:4px solid var(--green)">
-            <b>Option A — restore a mini-val (2–3 days, ~370–560 frames)</b>
-            <p>✓ E1-vs-E2 and every config choice graded on val — <b>test opened once, at
-            the end</b><br>
-            ✓ best.pt gets a real held-out signal; early stopping works<br>
-            ✓ error analysis, threshold tuning, per-weather checks — free, unlimited<br>
-            ✓ the textbook protocol story for the report's evaluation-rigor marks<br>
-            ✗ 8–13% of frames leave train — at most a fraction of a mAP at our scale</p>
+            <b>What was decided</b>
+            <p>Val = 3 whole days, one per weather, reused from the original val assignment:
+            2015-12-18 (overcast) · 2015-12-22 (rainy) · 2016-01-13 (sunny) — 516 CNR
+            frames + 35 GoPro official valid.<br>
+            Test stays the 7 locked days, evaluated once at the end.<br>
+            Train = the remaining 13 days + GoPro train (231).</p>
           </div>
-          <div class="card" style="border-top:4px solid var(--red)">
-            <b>Option B — keep the current 2-set decision</b>
-            <p>✓ maximum training data (3,795 frames) and the simplest story<br>
-            ✗ every decision reads the same test set → one-directional optimism (small on
-            46,492 test boxes, but it must be owned)<br>
-            ✗ val=train → the per-epoch "val mAP" is <b>train</b> performance — never quote
-            it; overfitting invisible, epochs by guess<br>
-            ✗ any error analysis consumes the test one-shot</p>
+          <div class="card" style="border-top:4px solid var(--green)">
+            <b>What it re-buys</b>
+            <p>✓ E1-vs-E2 and every config choice graded on val — test opened once<br>
+            ✓ best.pt chosen by a real held-out signal; early stopping available<br>
+            ✓ free error analysis and per-weather checks on val<br>
+            ✓ the textbook protocol story for the report — cost: ~13% of frames</p>
           </div>
         </div>
-        <div class="note"><b>Factual check for the debate:</b> 4,374 frames / 156,201 boxes is
-        <b>not</b> a small fine-tuning dataset — typical guidance is ~1,500 images. Our real
-        bottlenecks are the 65×65 px median slot size and the 6 GB GPU, not frame count. (The
-        fully rigorous alternative, k-fold by capture day, would multiply training time ×k —
-        not worth it here.)</div>
-        <div class="referee"><span class="badge">SUGGESTION</span>
-          <span><b>Option A</b>, with the smallest val you're comfortable with — it re-buys
-          honest model selection, a real early-stopping signal and free probing for ~0.5 mAP
-          of data. Prefer B? Defensible — the docs already own its limitation (C2 revision).
-          Changing your mind later = one constant + one rebuild (~30 min).</span></div>
+        <div class="note"><b>New numbers (rebuild verified):</b> train 2,528 frames / 89,438
+        boxes · val 551 / 20,271 · test 1,295 / 46,492 — every split contains all three
+        weathers. The val-key row of docs/training_protocol_c4.md is resolved.</div>
+        <div class="referee"><span class="badge">NEXT</span>
+          <span>Fill the remaining 🔴 rows of the protocol form (imgsz, batch, epochs, seed) —
+          then scripts/train.py implements it and E1 runs the same day.</span></div>
       </div>
     </section>
 

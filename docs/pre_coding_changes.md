@@ -79,6 +79,13 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
   and a flattened, renamed `dataset/cnrr_ext/` (ids reused from the old pool — filenames inside
   `dataset_final/` unchanged; map in `rename_map.csv`); `dataset/training/` + `dataset/testing/`
   deleted after the rebuild verified.
+- **Round-2 decision (2 Dec 2026, supersedes the no-val part above):** validation restored —
+  3-way day-aware split. **Val = 3 days, one per weather, reused from the original 1 Dec val
+  assignment** — 2015-12-18 (overcast), 2015-12-22 (rainy), 2016-01-13 (sunny) = 516 CNR
+  frames + ACPDS official valid (35) → **551 frames / 20,271 boxes**. Train = remaining 13
+  days (2,297 CNR + 231 GoPro = 2,528 / 89,438); Test unchanged (1,295 / 46,492). Model
+  selection on val — best.pt and early stopping have a real signal again; test is evaluated
+  once, at the end. The val-key row of `docs/training_protocol_c4.md` is resolved.
 
 ### C3 ✅ — Reframe the task: slot-state detection, not generic vehicle detection (resolved 1 Dec 2026)
 
@@ -221,7 +228,7 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - [x] `annotations.json`, `CNRPark+EXT.csv`, 9 slot CSVs present and parsed (C1)
 - [x] YOLO txt labels written for every kept frame; drops logged (C8, C9)
 - [x] Visual QA passed on ≥ 10 frames per source, signed off by a second member (C9)
-- [x] Day-aware 2-way split in place: 16/7 train/test days + ACPDS train+valid/test; no-val decision documented (C2)
+- [x] Day-aware 3-way split in place: 13/3/7 train/val/test days + ACPDS official splits; val exists (C2)
 - [x] `dataset.yaml` with `nc: 2, names: [free_slot, occupied_slot]` (C3)
 - [ ] Augmentation-off config verified in a training run's `args.yaml` (C5)
 - [ ] Fixed protocol written down: imgsz, epochs, seed, batch (C4)

@@ -10,8 +10,9 @@ recommendation for our setup — RTX 4050 Laptop (6 GB), dataset 3,079 train / 1
 median slot box 65×65 px, ~36 boxes per frame. Fill the `Decision` column in one team sitting;
 the filled column then becomes the protocol section of the report, verbatim.
 
-**One open dependency:** the round-2 vote (2-set vs 3-set) settles the **val key** row in §1.
-Every other row is independent of that vote.
+**Round-2 vote resolved (2 Dec 2026):** three sets. The §1 **val key** row is decided:
+`val: images/val` — best.pt and early stopping have a real signal again, and test is evaluated
+once, at the end.
 
 **Legend:** 🔴 genuinely needs a team decision · 🟡 default kept but recorded for
 reproducibility (deviating needs a reason)
@@ -25,7 +26,7 @@ reproducibility (deviating needs a reason)
 | 🔴 Base weights | The COCO-pretrained checkpoint we start from | The backbone loads 80-class COCO features; the detection head is re-built for our 2 classes and learns from our labels | C4's mandate is fine-tuning / transfer learning — the report must say so, and E1/E2 are *defined* by which checkpoint they start from | E1 → `yolov8s.pt` · E2 → `yolo11s.pt` | ☐ |
 | 🟡 `pretrained` | Flag confirming the checkpoint loads | Same as above | Silence it and the run trains from scratch — a different experiment wearing the same name | `True` | ☐ |
 | 🟡 Data config | The yaml YOLO reads for paths + classes | Locates `images/{train,test}`, the label files, `nc: 2`, `names: [free_slot, occupied_slot]` | Points training at the frozen `dataset_final/` tree — any other yaml is a different dataset | `dataset_final/dataset.yaml` | ☐ |
-| 🔴 val key | What Ultralytics validates against **every epoch** — it also uses this signal to save `best.pt` and (if enabled) to early-stop | With `val = test`, `best.pt` is silently chosen **on the test set** → inflated results. With `val = train` (2-set decision), the per-epoch "val mAP" is really train performance — never quote it | This row is the whole 2-set vs 3-set debate in one line | 2-set → `val: images/train` (already set) · 3-set → `val: images/val` (rebuild first) | ☐ *(round-2 vote)* |
+| 🔴 val key | What Ultralytics validates against **every epoch** — it also uses this signal to save `best.pt` and (if enabled) to early-stop | With `val = test`, `best.pt` is silently chosen **on the test set** → inflated results; the val split exists precisely so that never happens | Decided by the round-2 vote: model selection on val, test once at the end | **✅ `val: images/val`** (3-way rebuild verified 2 Dec: 551 frames / 20,271 boxes) | ✅ decided |
 
 ## §2 · Input size & hardware
 
@@ -40,8 +41,8 @@ reproducibility (deviating needs a reason)
 
 | Knob | What it is | How training uses it | Why it must be explicit | Proposed | Decision |
 |---|---|---|---|---|---|
-| 🔴 `epochs` | Full passes over the training split | 60 epochs × ~385 iterations ≈ 23k optimizer steps — comfortably past where s-sized models converge on 3k images | The default is 100 *with* early stopping — i.e., the number silently varies run to run. Under the 2-set decision epochs MUST be fixed (there is no honest early-stop signal); and E1 vs E2 must see the same schedule | **60, fixed** *(if the loss curves show clear underfit, re-lock and re-run both)* | ☐ |
-| 🟡 `patience` | Epochs without improvement before auto-stop | With `val=train` (2-set) the "improvement" signal is train fitness → stopping on it is meaningless and cuts runs short at random points | Must be neutralised or it silently ends runs | **≥ epochs** (effectively off) | ☐ |
+| 🔴 `epochs` | Full passes over the training split | 60 epochs × ~375 iterations ≈ 22k optimizer steps — comfortably past where s-sized models converge on ~2.5k images | The default is 100 *with* early stopping — the number silently varies run to run. Early stopping on val is now available, but fixed epochs remain the simplest guarantee that E1 vs E2 see an identical schedule | **60, fixed** *(if the loss curves show clear underfit, re-lock and re-run both)* | ☐ |
+| 🟡 `patience` | Epochs without **val** improvement before auto-stop | With val restored this signal is real again — patience may be lowered (e.g. 25) to save time, but E1 and E2 must then use the same value | Either choice is fine; it must simply be identical across the comparison | **≥ epochs (off) — or 25 if the team prefers early stop** | ☐ |
 
 ## §4 · Optimizer (defaults kept, locked by writing them down)
 

@@ -2,9 +2,7 @@
 # 0 = free_slot, 1 = occupied_slot
 path: .            # resolved relative to this file (dataset_final/)
 train: images/train
-# No val set (team decision, 2 Dec 2026): train-time validation runs on the
-# training split; protocol is fixed epochs + last.pt; test is evaluated once.
-val: images/train
+val: images/val
 test: images/test
 nc: 2
 names: [free_slot, occupied_slot]

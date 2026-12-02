@@ -3,9 +3,10 @@
 ETL — build dataset_final/ from the raw frame pool + label metadata.
 
 Implements, per docs/pre_coding_changes.md:
-  C2  day-aware 2-way split (team decision 2 Dec 2026): 7 whole test days (~30%)
-      vs 16 train days; ACPDS official train+valid folds into train, test into test.
-      No val set — the protocol is fixed epochs + last.pt; see dataset.yaml note.
+  C2  day-aware 3-way split (team round-2 decision, 2 Dec 2026): 7 whole test days
+      (~30%), a 3-day mini-val (one day per weather), remaining 13 days train.
+      ACPDS follows its official train/valid/test lists. Model selection on val;
+      test is evaluated once, at the end.
   C3  slot-state classes: 0 = free_slot, 1 = occupied_slot; emits dataset.yaml.
       Both sources' native conventions map directly (CNR occupancy 0/1,
       ACPDS boolean false/true), so no remapping logic exists to get wrong.
@@ -25,8 +26,8 @@ Raw inputs — read in place, never modified (C10 freeze, revised 2 Dec 2026):
   dataset/metadata/cnr_ext/camera{1..9}.csv        slot boxes in 2592x1944
 
 Outputs — all new; nothing in the source folders is touched:
-  dataset_final/images/{train,test}/        frame copies (extension lowercased to .jpg)
-  dataset_final/labels/{train,test}/       YOLO txt, <class> cx cy w h (normalized)
+  dataset_final/images/{train,val,test}/   frame copies (extension lowercased to .jpg)
+  dataset_final/labels/{train,val,test}/   YOLO txt, <class> cx cy w h (normalized)
   dataset_final/dataset.yaml               nc: 2, names: [free_slot, occupied_slot]
   dataset_final/source_manifest.csv        frame -> source, date, camera, weather, split, boxes
   dataset_final/etl_drops.csv              every dropped frame with a reason (C8)
@@ -59,25 +60,27 @@ REPO = Path(__file__).resolve().parent.parent
 DS = REPO / "dataset"
 OUT = REPO / "dataset_final"
 
-# --- C2 day buckets — 2-way split, team decision 2 Dec 2026 (see --------------
-#     docs/pre_coding_changes.md; supersedes the 1 Dec 3-way split) -------------
+# --- C2 day buckets — 3-way split, team round-2 decision 2 Dec 2026 (see -------
+#     docs/pre_coding_changes.md; test days unchanged from the 2-way build) ------
 TEST_DAYS = {
     "2015-11-22", "2015-11-25", "2015-12-03",
     "2016-01-14", "2016-01-16", "2016-01-18", "2016-02-12",
 }
+# mini-val: one day per weather, reused from the original 1 Dec val assignment
+VAL_DAYS = {"2015-12-18", "2015-12-22", "2016-01-13"}
 
 # --- image geometry ------------------------------------------------------------
 CNR_W, CNR_H = 1000, 750        # the extracted CNR-EXT full frames
 RAW_W, RAW_H = 2592, 1944       # space the camera CSV coordinates live in
-SPLITS = ("train", "test")
+SPLITS = ("train", "val", "test")
 
-# --- expected values, verified 2 Dec 2026 against the rebuilt source folders ---
+# --- expected values, verified 2 Dec 2026 (round-2 3-way rebuild) --------------
 EXPECTED = {
     "dropped": 197,
-    "frames": {"train": 3079, "test": 1295},    # totals (~70/30)
-    "cnr": {"train": 2813, "test": 1268},       # CNR portion
-    "gopro": {"train": 266, "test": 27},        # ACPDS official train+valid / test
-    "boxes": {"train": 109709, "test": 46492},
+    "frames": {"train": 2528, "val": 551, "test": 1295},
+    "cnr": {"train": 2297, "val": 516, "test": 1268},
+    "gopro": {"train": 231, "val": 35, "test": 27},   # ACPDS official lists
+    "boxes": {"train": 89438, "val": 20271, "test": 46492},
     "weather_min": 150,  # every split must have at least this many of each weather (CNR)
 }
 
@@ -104,8 +107,8 @@ def load_acpds(path: Path) -> dict:
     with open(path) as f:
         ann = json.load(f)
     out = {}
-    # 2-way split (2 Dec 2026): ACPDS official 'valid' folds into our train
-    for key, split in (("train", "train"), ("valid", "train"), ("test", "test")):
+    # 3-way split (round 2, 2 Dec 2026): ACPDS official 'valid' maps to our val
+    for key, split in (("train", "train"), ("valid", "val"), ("test", "test")):
         d = ann[key]
         if not (len(d["file_names"]) == len(d["rois_list"]) == len(d["occupancy_list"])):
             fail(f"annotations.json '{key}' lists have mismatched lengths")
@@ -237,7 +240,8 @@ def scan_pool(acpds: dict, occupancy: dict) -> tuple[list[dict], list[dict]]:
                               "weather": weather, "date": d1, "camera": cam,
                               "time": f"{hhmm[:2]}:{hhmm[2:]}"})
                 continue
-            split = "test" if d1 in TEST_DAYS else "train"
+            split = ("test" if d1 in TEST_DAYS
+                     else "val" if d1 in VAL_DAYS else "train")
             kept.append({"source": "cnr_ext", "split": split, "src": fn, "orig_name": name,
                          "weather": weather, "date": d1, "camera": cam,
                          "time": f"{hhmm[:2]}:{hhmm[2:]}", "snapshot": snapshot,
@@ -347,9 +351,7 @@ def write_tree(frames: list[dict], drops: list[dict], degenerate: int) -> dict:
 # 0 = free_slot, 1 = occupied_slot
 path: .            # resolved relative to this file (dataset_final/)
 train: images/train
-# No val set (team decision, 2 Dec 2026): train-time validation runs on the
-# training split; protocol is fixed epochs + last.pt; test is evaluated once.
-val: images/train
+val: images/val
 test: images/test
 nc: 2
 names: [free_slot, occupied_slot]
