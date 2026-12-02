@@ -98,6 +98,10 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - **Action:** every experiment is transfer learning from COCO-pretrained `yolov8s.pt` / `yolo11s.pt`
   on our combined dataset, with a documented protocol (epochs, imgsz, seed, batch). Use the words
   "fine-tuning / transfer learning" in the report, never "we used pretrained YOLO".
+- **Decision form (2 Dec 2026):** `docs/training_protocol_c4.md` — every training knob with
+  what it is / how training uses it / why it must be explicit, split into genuinely-decide 🔴 vs
+  recorded-default 🟡 rows. Fill the Decision column in one team sitting; it becomes the report's
+  protocol section verbatim. The only vote-dependent row is the val key (round 2).
 
 ### C5 🟠 — Turn OFF Ultralytics default augmentation for all baselines
 
