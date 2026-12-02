@@ -272,13 +272,53 @@
               <span class="chip g">156,201 boxes</span>
               <span class="chip b">train / test live · 70/30</span></div></div>
           <div class="card"><b>Left before E1</b>
-            <p>1 · Lock the training protocol: imgsz ≥ 960, fixed epochs, batch, seed (C4) and
+            <p>0 · Team round 2: keep or restore the validation set (next slide).<br>
+            1 · Lock the training protocol: imgsz ≥ 960, fixed epochs, batch, seed (C4) and
             augmentation-off (C5).<br>
             2 · Gradio decision (C11) + contribution trackers (C12).</p></div>
         </div>
         <div class="referee"><span class="badge">NEXT</span>
           <span>Dataset locked, environment ready — E1 (the first fine-tuning run) starts once the
           training protocol is written down (C4/C5).</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div>
+        <div class="kicker">Open decision · team round 2 — no code or dataset changes until you vote</div>
+        <h2>Validation set: keep the 2-set decision, or restore a small one?</h2>
+        <div class="cards c2">
+          <div class="card" style="border-top:4px solid var(--green)">
+            <b>Option A — restore a mini-val (2–3 days, ~370–560 frames)</b>
+            <p>✓ E1-vs-E2 and every config choice graded on val — <b>test opened once, at
+            the end</b><br>
+            ✓ best.pt gets a real held-out signal; early stopping works<br>
+            ✓ error analysis, threshold tuning, per-weather checks — free, unlimited<br>
+            ✓ the textbook protocol story for the report's evaluation-rigor marks<br>
+            ✗ 8–13% of frames leave train — at most a fraction of a mAP at our scale</p>
+          </div>
+          <div class="card" style="border-top:4px solid var(--red)">
+            <b>Option B — keep the current 2-set decision</b>
+            <p>✓ maximum training data (3,795 frames) and the simplest story<br>
+            ✗ every decision reads the same test set → one-directional optimism (small on
+            46,492 test boxes, but it exists and must be owned)<br>
+            ✗ with val=train, the per-epoch "val mAP" is just <b>train</b> performance —
+            never quote it; overfitting is invisible, epochs fixed by guess, final weights =
+            last.pt<br>
+            ✗ any error analysis consumes the test one-shot</p>
+          </div>
+        </div>
+        <div class="note"><b>Factual check for the debate:</b> 4,374 frames / 156,201 boxes is
+        <b>not</b> a small fine-tuning dataset — typical guidance is ~1,500 images. Our real
+        bottlenecks are the 65×65 px median slot size and the 6 GB GPU, not frame count. (The
+        fully rigorous alternative, k-fold by capture day, would multiply training time ×k —
+        not worth it here.)</div>
+        <div class="referee"><span class="badge">SUGGESTION</span>
+          <span><b>Option A</b>, with the smallest val you are comfortable with: it re-buys
+          honest model selection, a real early-stopping signal and free probing for ~0.5 mAP
+          of data. If the team prefers B, it is defensible — the docs already own the limitation
+          (pre_coding_changes.md, C2 revision). Either way: changing your mind later is one
+          constant + one rebuild (~30 min).</span></div>
       </div>
     </section>
 
