@@ -32,7 +32,9 @@ pip install -r requirements.txt
 ```
 
 Sanity check: `python -c "import torch; print(torch.cuda.is_available())"` → `True`
-(verified on the RTX 4050 Laptop GPU, torch 2.15.0+cu132).
+(any CUDA GPU works — verified on an RTX 4050 Laptop with torch 2.15.0+cu132; the same
+requirements install cleanly on Google Colab — see `docs/training_protocol_c4.md` for the
+one-protocol-many-machines rule and the Colab recipe).
 
 ## Build the training dataset
 

@@ -108,7 +108,10 @@ if skipped) · 🟡 decision (lock it now so we don't relitigate mid-project) ·
 - **Decision form (2 Dec 2026):** `docs/training_protocol_c4.md` — every training knob with
   what it is / how training uses it / why it must be explicit, split into genuinely-decide 🔴 vs
   recorded-default 🟡 rows. Fill the Decision column in one team sitting; it becomes the report's
-  protocol section verbatim. The only vote-dependent row is the val key (round 2).
+  protocol section verbatim. **Environment-independent by design (3 Dec):** protocol knobs are
+  identical on every machine (high-spec local or Google Colab); only runtime knobs adapt, each
+  head-to-head pair runs on one environment, and a Colab recipe is included. The val-key row is
+  already resolved (round 2).
 
 ### C5 🟠 — Turn OFF Ultralytics default augmentation for all baselines
 

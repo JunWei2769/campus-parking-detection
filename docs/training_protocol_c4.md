@@ -5,10 +5,11 @@ run a pretrained model"). Every experiment E1–E5 is **this table plus exactly 
 change** — so the values below must be locked once, before the first run, and never re-tuned
 mid-comparison. If a number ever changes, both runs of the affected comparison are re-run.
 
-**How to use this file:** it is the team's decision form. The `Proposed` column is the
-recommendation for our setup — RTX 4050 Laptop (6 GB), dataset 3,079 train / 1,295 test frames,
-median slot box 65×65 px, ~36 boxes per frame. Fill the `Decision` column in one team sitting;
-the filled column then becomes the protocol section of the report, verbatim.
+**How to use this file:** it is the team's decision form. The `Proposed` column is based on our
+dataset — 2,528 train / 551 val / 1,295 test frames, median slot box 65×65 px, ~36 boxes per
+frame — and is deliberately **environment-independent** (see §0): the same values apply whether
+a run executes on a high-spec local GPU or on Google Colab. Fill the `Decision` column in one
+team sitting; the filled column then becomes the protocol section of the report, verbatim.
 
 **Round-2 vote resolved (2 Dec 2026):** three sets. The §1 **val key** row is decided:
 `val: images/val` — best.pt and early stopping have a real signal again, and test is evaluated
@@ -16,6 +17,33 @@ once, at the end.
 
 **Legend:** 🔴 genuinely needs a team decision · 🟡 default kept but recorded for
 reproducibility (deviating needs a reason)
+
+---
+
+## §0 · Run environments — one protocol, several machines
+
+Teammates will train on different hardware: high-spec local GPUs *or* Google Colab on
+low/mid-spec laptops. Two knob classes keep that fair:
+
+| Class | Rule | Knobs |
+|---|---|---|
+| **Protocol knobs** | **Identical in every run, on every machine** — they define the experiment; changing one means running a different experiment (the re-lock rule applies) | imgsz, epochs, batch, optimizer + LR family, augmentation block, seed, AMP, loss gains |
+| **Runtime knobs** | Adapt freely per machine — speed and memory only, never results | device, workers, cache |
+
+Two additional rules:
+
+1. **A head-to-head comparison runs on ONE environment.** E1 and E2 — and each of E3/E4/E5
+   against its baseline — must execute on the same machine; never split a comparison pair
+   across GPUs. If the team must move environments mid-project, the baseline re-runs in the
+   new environment first.
+2. **Record the environment per run.** Every results table gains an `environment` label
+   (e.g. `colab-T4`, `local-RTX4050`) so the report can state where each number came from.
+
+Note on `batch`: it belongs to the *protocol* class — it shapes optimization (gradient noise),
+not just memory — so the team fixes ONE value that the weakest training environment can hold
+(§2 proposes **8**: fits a 6 GB laptop GPU at imgsz 960 with AMP, and is trivial for Colab's
+free T4 or any high-spec local GPU). Stronger machines simply finish faster; they do **not**
+raise batch. See the Colab appendix for the full online recipe.
 
 ---
 
@@ -32,16 +60,16 @@ reproducibility (deviating needs a reason)
 
 | Knob | What it is | How training uses it | Why it must be explicit | Proposed | Decision |
 |---|---|---|---|---|---|
-| 🔴 `imgsz` | The square edge length every image is resized (letterboxed) to during training and inference | The network sees 960×960 inputs; our 65×65 px median slot stays ≈62 px instead of the ≈42 px it would become at the 640 default. Detection heads predict at fixed strides of this canvas, so small objects need a large canvas | 640 is the silent default — too small for our slots; and E1/E2 must share the same size or the comparison is unfair | **960** | ☐ |
-| 🔴 `batch` | Images processed per optimizer step | Bigger batch = smoother gradients but more VRAM; 960 px inputs on 6 GB cap us at ~8 with AMP on | `batch=-1` (autobatch) *sounds* smart but sizes itself to free memory — different runs, different batch, not reproducible | **8** | ☐ |
-| 🟡 AMP | Mixed-precision training (fp16 where safe) | ~Halves VRAM at negligible accuracy cost — this is what makes imgsz 960 feasible on 6 GB | Tiny numeric differences vs fp32 are accepted and documented; turning it off would force imgsz/batch down | `True` | ☐ |
-| 🟡 `device` | Which GPU | — | — | `0` (the RTX 4050) | ☐ |
+| 🔴 `imgsz` | The square edge length every image is resized (letterboxed) to during training and inference | The network sees 960×960 inputs; our 65×65 px median slot stays ≈62 px instead of the ≈42 px it would become at the 640 default. Detection heads predict at fixed strides of this canvas, so small objects need a large canvas | 640 is the silent default — too small for our slots; and **every run on every machine must share the same size** or the comparison is unfair | **960** — same value locally and on Colab | ☐ |
+| 🔴 `batch` | Images processed per optimizer step | Shapes optimization (gradient noise), not just memory — so it is a **protocol knob: one value for every run on every machine** | Autobatch (`-1`) sizes itself to whatever GPU it sees — different machines would silently train different experiments. Fix one value the *weakest* training environment can hold | **8** — fits a 6 GB laptop GPU at imgsz 960 with AMP; trivial for Colab's free T4 (16 GB) or any high-spec local GPU | ☐ |
+| 🟡 AMP | Mixed-precision training (fp16 where safe) | ~Halves VRAM at negligible accuracy cost; the default on every modern GPU, local or Colab | Tiny numeric differences vs fp32 are accepted and documented — part of the protocol, same setting on every machine | `True` (everywhere) | ☐ |
+| 🟡 `device` | Which GPU | Runtime knob — whatever CUDA device the current machine exposes | Adapts per environment; recorded in the run's environment label (§0 rule 2) | `cuda:0` locally · assigned automatically on Colab | ☐ |
 
 ## §3 · Schedule
 
 | Knob | What it is | How training uses it | Why it must be explicit | Proposed | Decision |
 |---|---|---|---|---|---|
-| 🔴 `epochs` | Full passes over the training split | 60 epochs × ~375 iterations ≈ 22k optimizer steps — comfortably past where s-sized models converge on ~2.5k images | The default is 100 *with* early stopping — the number silently varies run to run. Early stopping on val is now available, but fixed epochs remain the simplest guarantee that E1 vs E2 see an identical schedule | **60, fixed** *(if the loss curves show clear underfit, re-lock and re-run both)* | ☐ |
+| 🔴 `epochs` | Full passes over the training split | 60 epochs × ~316 iterations (2,528 images ÷ batch 8) ≈ 19k optimizer steps — comfortably past where s-sized models converge on ~2.5k images | The default is 100 *with* early stopping — the number silently varies run to run. Early stopping on val is now available, but fixed epochs remain the simplest guarantee that every run, on every machine, sees an identical schedule | **60, fixed** *(if the loss curves show clear underfit, re-lock and re-run both)* | ☐ |
 | 🟡 `patience` | Epochs without **val** improvement before auto-stop | With val restored this signal is real again — patience may be lowered (e.g. 25) to save time, but E1 and E2 must then use the same value | Either choice is fine; it must simply be identical across the comparison | **≥ epochs (off) — or 25 if the team prefers early stop** | ☐ |
 
 ## §4 · Optimizer (defaults kept, locked by writing them down)
@@ -83,9 +111,9 @@ switches below is forced to **0** for E1/E2/E3.
 | Knob | What it is | How training uses it | Why it must be explicit | Proposed | Decision |
 |---|---|---|---|---|---|
 | 🔴 `seed` | The RNG seed for init + data shuffling | Same seed + same inputs → same shuffled order; the report's reproducibility claim | Avoids "which run was the good one?" — and the brief demands a stated protocol | **0** | ☐ |
-| 🟡 `project` / `name` | Where the run folder goes | Ultralytics writes `weights/`, `args.yaml`, `results.csv`, curve plots, `train_batch*.jpg` here | Naming convention keeps E1–E5 results tables findable; `runs/` is gitignored, tables get copied into the report | `runs/e1_yolov8s`, `runs/e2_yolo11s`, `runs/e3_clahe`, … | ☐ |
+| 🟡 `project` / `name` | Where the run folder goes | Ultralytics writes `weights/`, `args.yaml`, `results.csv`, curve plots, `train_batch*.jpg` here | Naming convention keeps E1–E5 runs findable; every results table additionally records the run's environment label (§0 rule 2) | `runs/e1_yolov8s`, `runs/e2_yolo11s`, `runs/e3_clahe`, … | ☐ |
 | 🟡 `save_period` | Checkpoint interval | -1 → saves `best.pt` + `last.pt` only | Enough; periodic snapshots waste disk | `-1` | ☐ |
-| 🟡 `cache` | Pre-loads images in RAM | Speeds epochs, no effect on results | Perf only; laptop RAM is shared | `False` | ☐ |
+| 🟡 `cache` | Pre-loads images in RAM | Speeds epochs, no effect on results | Runtime knob — enable on machines with spare RAM, off otherwise | `False` (local) · optional `True` on Colab | ☐ |
 | 🟡 `workers` | Dataloader processes | Throughput only — no effect on results | Perf only | `8` | ☐ |
 | 🟡 `rect` | Rectangular (aspect-preserving) batches | Our frames are 4:3 (1000×750); rect could help but changes batching vs GoPro's 4:3 4000×3000 — same ratio, actually fine, but keep the simple square canvas for comparability | Default off; deviation needs a reason | `False` | ☐ |
 | 🟡 `plots` | Auto-figures (labels, curves, batches, confusion) | The report's evidence base — free figures | On | `True` | ☐ |
@@ -110,3 +138,22 @@ switches below is forced to **0** for E1/E2/E3.
 Immediate post-run checks: (1) `args.yaml` shows the twelve zeros → tick C5; (2) loss curves
 sane and converged → epochs confirmed; (3) prediction overlays on a handful of test frames →
 the first honest look at the model. Then E2 repeats with `yolo11s.pt` and identical everything.
+
+---
+
+## Appendix · Running on Google Colab (low/mid-spec laptops)
+
+1. **Environment:** first cell — `pip install -r requirements.txt` (or plain
+   `pip install ultralytics`). Free tier gives a T4 (16 GB), comfortably above the protocol's
+   needs at imgsz 960 / batch 8 / AMP.
+2. **Data up:** the repo carries labels and manifests but not the 1.4 GB of frame copies.
+   Rebuild locally once (`python3 scripts/build_dataset.py`), zip `dataset_final/`
+   (images + labels + `dataset.yaml`), upload the zip to Google Drive; in Colab, mount Drive
+   and unzip. Rebuilding rather than hand-copying keeps repo labels and local images in sync.
+3. **Weights:** `yolov8s.pt` / `yolo11s.pt` auto-download on first use.
+4. **Runs down:** point `project` at a **Drive** path so weights, `args.yaml`,
+   `results.csv` and plots survive the session — Colab sessions die after ~12 h, and a
+   60-epoch run at our size finishes comfortably inside that.
+5. **Reproducibility:** same seed, same knobs — the run's environment label is `colab-T4`
+   (or the actual tier), recorded per §0 rule 2. If a comparison's baseline ran locally,
+   re-run the baseline on Colab first (§0 rule 1).
