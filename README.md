@@ -8,7 +8,7 @@ parking datasets (CNR-EXT + ACPDS) with classes `free_slot` / `occupied_slot`.
 | path | what lives there |
 |---|---|
 | `scripts/` | ETL and (later) training code |
-| `docs/` | project plan, pre-coding review, ETL walkthrough slides |
+| `docs/` | project plan, pre-coding review, ETL walkthrough slides, interactive C4 protocol explainer (`c4_protocol_interactive.html`) |
 | `dataset/` | raw frames in source folders (`acpds/`, `cnr_ext/`) + label sources (`metadata/`) — **not in git**, see below |
 | `dataset_final/` | ETL output: labels, manifest, drop log, report, QA overlays tracked; `images/` is rebuilt by the ETL |
 

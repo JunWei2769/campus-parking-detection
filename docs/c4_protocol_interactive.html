@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C4 · Training protocol — every knob, explained (interactive)</title>
+<style>
+  :root{
+    --ink:#1e293b; --muted:#64748b; --bg:#eef2f7; --card:#fff; --line:#dbe3ee;
+    --green:#16a34a; --greenbg:#f0fdf4; --greenln:#bbf7d0;
+    --red:#dc2626;   --redbg:#fef2f2; --redln:#fecaca;
+    --blue:#2563eb;  --bluebg:#eff6ff; --blueln:#bfdbfe;
+    --amber:#d97706; --amberbg:#fffbeb; --amberln:#fde68a;
+    --slate:#f8fafc;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px;}
+
+  /* ---------- top nav ---------- */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(238,242,247,.92);
+       backdrop-filter:blur(6px);border-bottom:1px solid var(--line);}
+  .nav .wrap{display:flex;align-items:center;gap:10px;height:50px;}
+  .nav .brand{font-weight:800;font-size:14px;white-space:nowrap;}
+  .nav .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;}
+  .nav .links::-webkit-scrollbar{display:none;}
+  .nav a{color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:700;
+         padding:5px 9px;border-radius:8px;white-space:nowrap;}
+  .nav a.on{background:#1e293b;color:#fff;}
+  .nav a:hover{color:var(--ink);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:34px 0 10px;}
+  .kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.09em;
+          font-size:11.5px;font-weight:800;margin-bottom:6px;}
+  h1{margin:0 0 10px;font-size:30px;line-height:1.2;max-width:640px;}
+  .hero p.lead{max-width:660px;color:#334155;margin:0 0 14px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;}
+  .chip{background:#e2e8f0;border-radius:999px;padding:4px 11px;font-size:12.5px;
+        font-weight:700;color:#334155;}
+  .chip.g{background:#dcfce7;color:#166534;} .chip.r{background:#fee2e2;color:#991b1b;}
+  .chip.b{background:#dbeafe;color:#1e40af;} .chip.a{background:#fef3c7;color:#92400e;}
+  .chip.mono{font-family:var(--mono);font-weight:600;}
+
+  .note{background:var(--amberbg);border:1px solid var(--amberln);border-radius:12px;
+        padding:12px 16px;margin:14px 0;}
+  .note.green{background:var(--greenbg);border-color:var(--greenln);}
+  .note.red{background:var(--redbg);border-color:var(--redln);}
+  .note.blue{background:var(--bluebg);border-color:var(--blueln);}
+  .note b.t{display:block;margin-bottom:3px;}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#334155;
+          padding:10px 14px;background:var(--card);border:1px solid var(--line);
+          border-radius:12px;margin:14px 0 0;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+
+  /* ---------- sections ---------- */
+  section{padding:34px 0 6px;scroll-margin-top:64px;}
+  .sechead{margin-bottom:14px;}
+  .sechead h2{margin:0 0 6px;font-size:23px;}
+  .sechead p{margin:0;color:#475569;max-width:680px;}
+
+  .grid{display:grid;gap:14px;}
+  .g2{grid-template-columns:1fr 1fr;} .g3{grid-template-columns:1fr 1fr 1fr;}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border-radius:14px;padding:16px 18px;
+        box-shadow:0 1px 3px rgba(15,23,42,.07);}
+  .card h3{margin:0;font-size:16px;}
+  .card p{margin:8px 0 0;color:#334155;}
+
+  /* ---------- knob cards ---------- */
+  .knob{background:var(--card);border-radius:14px;padding:18px 20px;margin:0 0 16px;
+        box-shadow:0 1px 3px rgba(15,23,42,.07);}
+  .khead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .kname{font-family:var(--mono);font-weight:700;font-size:16px;
+         background:#0f172a;color:#e2e8f0;border-radius:8px;padding:3px 10px;}
+  .tag{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;
+       letter-spacing:.02em;}
+  .tag.red{background:var(--redbg);color:var(--red);border:1px solid var(--redln);}
+  .tag.amb{background:var(--amberbg);color:var(--amber);border:1px solid var(--amberln);}
+  .tag.pro{background:var(--bluebg);color:var(--blue);border:1px solid var(--blueln);}
+  .tag.run{background:#e2e8f0;color:#475569;border:1px solid #cbd5e1;}
+  .pv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 4px;
+      font-size:13px;}
+  .pv .box{background:var(--slate);border:1px solid var(--line);border-radius:9px;
+           padding:5px 12px;color:#475569;}
+  .pv .box b{font-family:var(--mono);color:var(--ink);}
+  .pv .box.ours{background:var(--greenbg);border-color:var(--greenln);color:#166534;}
+  .pv .arrow{color:var(--muted);font-weight:800;}
+  .pv .kept{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;}
+  .pv .kept.k{background:#dcfce7;color:#166534;}
+  .pv .kept.c{background:#fee2e2;color:#991b1b;}
+  .plain{color:#334155;margin:10px 0 0;max-width:760px;}
+  .why{margin:12px 0 0;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);
+       padding-top:10px;}
+  .why b{color:#475569;}
+  .decided{margin-top:12px;background:var(--greenbg);border:1px solid var(--greenln);
+           border-radius:10px;padding:9px 13px;font-size:13px;color:#166534;}
+  .decided b{font-weight:800;}
+  .decided .sub{display:block;margin-top:4px;font-weight:600;}
+  .qa{margin-top:10px;background:var(--slate);border:1px solid var(--line);
+      border-left:4px solid var(--blue);border-radius:0 10px 10px 0;
+      padding:11px 14px;font-size:13px;}
+  .qa .q{color:#475569;font-weight:700;margin-bottom:7px;}
+  .qa .q::before{content:"💬 Q · ";color:var(--blue);}
+  .qa .a{color:#334155;margin:0;}
+  .qa .a + .a{margin-top:7px;}
+  .qa .bl{margin-top:9px;font-weight:800;color:#166534;background:var(--greenbg);
+          border:1px solid var(--greenln);border-radius:8px;padding:6px 10px;
+          display:inline-block;}
+
+  .widget{background:var(--slate);border:1px solid var(--line);border-radius:12px;
+          padding:14px;margin-top:14px;}
+  .widget .wlabel{font-size:11.5px;font-weight:800;color:var(--muted);
+                  text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+
+  /* generic controls */
+  button.btn{border:0;background:#1e293b;color:#fff;border-radius:9px;padding:8px 16px;
+       font-weight:700;cursor:pointer;font-size:13.5px;font-family:inherit;}
+  button.btn:hover{background:#334155;}
+  button.btn.ghost{background:#e2e8f0;color:#1e293b;}
+  button.btn.warn{background:var(--red);}
+  button.btn:disabled{opacity:.4;cursor:default;}
+  input[type=range]{accent-color:#1e293b;width:100%;}
+  .seg{display:inline-flex;background:#e2e8f0;border-radius:10px;padding:3px;gap:3px;}
+  .seg button{border:0;background:transparent;border-radius:8px;padding:6px 14px;
+              font:700 13px system-ui;cursor:pointer;color:#475569;}
+  .seg button.on{background:#fff;color:#1e293b;box-shadow:0 1px 2px rgba(15,23,42,.15);}
+  code{font-family:var(--mono);}
+  code.inline{background:#eef2f7;border-radius:5px;padding:1px 6px;font-size:12.5px;
+              color:#334155;}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px 16px;
+      overflow-x:auto;font:12.5px/1.6 var(--mono);margin:10px 0 0;}
+  pre .augline{display:inline-block;border-radius:5px;padding:0 4px;transition:.25s;}
+  pre .augline.checked{background:rgba(22,163,74,.28);outline:1px solid #16a34a;}
+  pre .augline.checked::after{content:" ✓";color:#4ade80;font-weight:700;}
+
+  /* ---------- §0 sorter ---------- */
+  .pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .schip{border:2px solid #cbd5e1;background:#fff;border-radius:10px;padding:7px 13px;
+         font:700 13px var(--mono);cursor:pointer;color:#475569;transition:.15s;}
+  .schip.guessP{border-color:var(--blue);background:var(--bluebg);color:var(--blue);}
+  .schip.guessR{border-color:#64748b;background:#e2e8f0;color:#334155;}
+  .schip.ok{border-color:var(--green);background:var(--greenbg);color:#166534;}
+  .schip.ko{border-color:var(--red);background:var(--redbg);color:#991b1b;}
+  .schip::after{content:attr(data-state);margin-left:8px;font-family:system-ui;
+                font-size:11px;font-weight:800;}
+
+  /* ---------- diagrams ---------- */
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;}
+  .fbox{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+        flex:1;min-width:130px;text-align:center;}
+  .fbox h4{margin:0 0 4px;font-size:13px;}
+  .fbox p{margin:0;font-size:12px;color:#475569;}
+  .fbox.good{border-color:var(--greenln);background:var(--greenbg);}
+  .fbox.bad{border-color:var(--redln);background:var(--redbg);}
+  .fbox.tint{border-color:var(--blueln);background:var(--bluebg);}
+  .arr{align-self:center;padding:0 8px;color:var(--muted);font-size:19px;font-weight:800;}
+  .flowcol{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .flowrow{display:flex;align-items:center;gap:0;flex-wrap:wrap;}
+  .warnline{margin-top:10px;font-size:13px;font-weight:700;border-radius:10px;
+            padding:9px 13px;display:none;}
+  .warnline.show{display:block;}
+  .warnline.r{background:var(--redbg);color:#991b1b;border:1px solid var(--redln);}
+  .warnline.g{background:var(--greenbg);color:#166534;border:1px solid var(--greenln);}
+
+  /* class chips (COCO vs ours) */
+  .clsr{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+  .clsr span{font:600 11.5px var(--mono);background:#eef2f7;border-radius:6px;
+             padding:2px 7px;color:#475569;}
+  .clsr.ours span{background:var(--greenbg);color:#166534;border:1px solid var(--greenln);}
+
+  /* ---------- imgsz ---------- */
+  .imgszrow{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;}
+  @media(max-width:700px){.imgszrow{grid-template-columns:1fr;}}
+  .slotprev{text-align:center;}
+  .slotprev .frame{width:132px;height:132px;border-radius:10px;background:#334155;
+                   display:grid;place-items:center;border:1px solid #0f172a;}
+  .slotprev canvas{width:120px;height:120px;image-rendering:pixelated;border-radius:6px;}
+  .slotprev .cap{font-size:12px;color:var(--muted);margin-top:6px;max-width:150px;}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;
+        padding:7px 12px;font-size:12.5px;color:#475569;}
+  .stat b{display:block;font-size:17px;color:var(--ink);font-family:var(--mono);}
+  .compare{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;}
+  .compare figure{margin:0;text-align:center;}
+  .compare canvas{width:96px;height:96px;image-rendering:pixelated;border-radius:8px;
+                  border:1px solid #475569;}
+  .compare figcaption{font-size:11.5px;color:var(--muted);margin-top:4px;max-width:110px;}
+
+  /* ---------- bars ---------- */
+  .bars{margin-top:6px;}
+  .bar{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;
+       margin:8px 0;font-size:12.5px;}
+  .bar .tr{height:16px;border-radius:8px;background:#e2e8f0;overflow:hidden;}
+  .bar .fill{height:100%;border-radius:8px;background:#2563eb;transition:width .25s;}
+  .bar .fill.warn{background:var(--amber);} .bar .fill.bad{background:var(--red);}
+  .bar .fill.good{background:var(--green);}
+
+  /* env fit chips */
+  .envrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .env{border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;
+       border:1px solid var(--line);background:#fff;color:#475569;}
+  .env.ok{background:var(--greenbg);border-color:var(--greenln);color:#166534;}
+  .env.no{background:var(--redbg);border-color:var(--redln);color:#991b1b;}
+
+  .verdict{margin-top:10px;font-size:13px;font-weight:700;border-radius:10px;
+           padding:8px 12px;}
+  .verdict.g{background:var(--greenbg);color:#166534;border:1px solid var(--greenln);}
+  .verdict.a{background:var(--amberbg);color:#92400e;border:1px solid var(--amberln);}
+
+  /* ---------- svg charts ---------- */
+  .chart{width:100%;height:auto;display:block;background:#fff;border-radius:10px;
+         border:1px solid var(--line);}
+  .chart text{font:11px system-ui;fill:#64748b;}
+  .chart .axis{stroke:#cbd5e1;}
+  .chart .curve{fill:none;stroke:#2563eb;stroke-width:2.5;}
+  .chart .dash{stroke:#dc2626;stroke-width:1.5;stroke-dasharray:5 5;}
+  .chart .dot{fill:#dc2626;}
+  .playrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;}
+  .playrow .cnt{font:700 13px var(--mono);color:#475569;}
+
+  /* ---------- augmentation playground ---------- */
+  .augwrap{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,1fr);
+           gap:16px;}
+  @media(max-width:780px){.augwrap{grid-template-columns:1fr;}}
+  .augStage{position:relative;overflow:hidden;border-radius:12px;border:1px solid #334155;
+            background:#334155;}
+  .augStage svg{display:block;width:100%;height:auto;}
+  .augSingle{position:relative;}
+  .mixlayer{position:absolute;inset:0;opacity:0;transition:opacity .3s;
+            filter:hue-rotate(120deg) saturate(1.35);pointer-events:none;}
+  .augStage.mixup .mixlayer{opacity:.45;}
+  .augMosaic{display:none;grid-template-columns:1fr 1fr;gap:5px;background:#e2e8f0;
+             padding:5px;}
+  .augStage.mosaic .augSingle{display:none;}
+  .augStage.mosaic .augMosaic{display:grid;}
+  .augView{transition:transform .3s,filter .3s;transform-origin:50% 50%;}
+  .cpg{opacity:0;transition:opacity .3s;}
+  .scene.cp .cpg{opacity:1;}
+  .augBanner{margin-top:10px;font-size:13px;border-radius:10px;padding:9px 13px;
+             font-weight:600;}
+  .augBanner.g{background:var(--greenbg);color:#166534;border:1px solid var(--greenln);}
+  .augBanner.r{background:var(--redbg);color:#991b1b;border:1px solid var(--redln);}
+  .augBanner.b{background:var(--bluebg);color:#1e40af;border:1px solid var(--blueln);}
+  .augcontrols{display:flex;flex-direction:column;gap:7px;}
+  .augrow{display:grid;grid-template-columns:88px 1fr auto;gap:8px;align-items:center;
+          background:#fff;border:1px solid var(--line);border-radius:9px;
+          padding:6px 10px;font-size:12.5px;}
+  .augrow code{font-weight:700;color:#1e293b;}
+  .augrow input[type=range]{width:100%;}
+  .augrow input[type=checkbox]{accent-color:#1e293b;width:16px;height:16px;}
+  .augrow .val{font:700 12px var(--mono);color:#475569;min-width:44px;text-align:right;}
+  .augrow .pv-mini{grid-column:1/-1;font-size:11px;color:var(--muted);}
+  .augrow .pv-mini b{font-family:var(--mono);}
+  .augrow .pv-mini .trap{color:var(--red);}
+  .presetbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .augNote{font-size:11.5px;color:var(--muted);margin-top:10px;}
+
+  /* ---------- seed ---------- */
+  .seedbox{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:700px){.seedbox{grid-template-columns:1fr;}}
+  .seedpanel{background:#fff;border:1px solid var(--line);border-radius:11px;
+             padding:12px;}
+  .seedpanel .inrow{display:flex;gap:8px;align-items:center;font-size:13px;}
+  .seedpanel input{font:700 14px var(--mono);border:1px solid #cbd5e1;border-radius:8px;
+                   padding:4px 8px;width:90px;background:#fff;color:#1e293b;}
+  .frames{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:64px;}
+  .fcard{width:40px;border-radius:7px;padding:3px 0;text-align:center;
+         font:700 10.5px var(--mono);color:#fff;}
+  .seednote{margin-top:9px;font-size:12.5px;font-weight:700;border-radius:8px;
+            padding:6px 10px;}
+  .seednote.same{background:var(--greenbg);color:#166534;}
+  .seednote.diff{background:var(--amberbg);color:#92400e;}
+
+  /* ---------- matrix ---------- */
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px;
+        background:#fff;border-radius:10px;overflow:hidden;}
+  th{background:#1e293b;color:#e2e8f0;text-align:left;padding:8px 10px;font-size:12px;}
+  td{border-top:1px solid var(--line);padding:8px 10px;}
+  tr.ex{cursor:pointer;}
+  tr.ex:hover td{background:#f1f5f9;}
+  tr.ex.sel td{background:var(--bluebg);}
+  td.chg{position:relative;font-weight:800;}
+  td.chg::before{content:"";position:absolute;inset:2px;border:2px solid var(--amber);
+                 border-radius:7px;pointer-events:none;}
+  .tblwrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);}
+  .callout{margin-top:10px;font-size:13px;background:var(--bluebg);
+           border:1px solid var(--blueln);color:#1e40af;border-radius:10px;
+           padding:9px 13px;display:none;}
+  .callout.show{display:block;}
+
+  /* tree */
+  .tree{font:12.5px/1.7 var(--mono);background:#fff;border:1px solid var(--line);
+        border-radius:11px;padding:12px 16px;color:#334155;overflow-x:auto;}
+  .tree .hi{color:#166534;font-weight:700;}
+  .tree .dim{color:var(--muted);}
+
+  .mini{font-size:13px;color:#475569;}
+  ol.tight{margin:8px 0 0;padding-left:20px;color:#334155;}
+  ol.tight li{margin:5px 0;}
+
+  footer{padding:30px 0 40px;color:var(--muted);font-size:12.5px;text-align:center;}
+  .hidden{display:none;}
+  @media print{
+    .nav{display:none;}
+    .knob,.card{break-inside:avoid;}
+    body{background:#fff;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<div class="nav">
+  <div class="wrap">
+    <span class="brand">C4 · Explainer</span>
+    <nav class="links">
+      <a href="#s0">§0 Environments</a><a href="#s1">§1 Model &amp; data</a>
+      <a href="#s2">§2 Size &amp; hardware</a><a href="#s3">§3 Schedule</a>
+      <a href="#s4">§4 Optimizer</a><a href="#s5">§5 Augmentation</a>
+      <a href="#s6">§6 Reproducibility</a><a href="#s7">§7 Decision rules</a>
+      <a href="#apx">Appendix</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="kicker">Interactive companion to docs/training_protocol_c4.md</div>
+  <h1>C4 · Training protocol — every knob, explained</h1>
+  <p class="lead">Before the first fine-tuning run (E1), the team locks every training
+  setting <b>once</b>. Every experiment E1–E5 is <b>this protocol plus exactly one declared
+  change</b> — so each knob below must be chosen deliberately, written down, and never
+  re-tuned mid-comparison. Slide, toggle and click everything on this page: it exists so
+  each setting (and the factory default it replaces) becomes easy to picture and easy to
+  explain to a teammate.</p>
+  <div class="chips">
+    <span class="chip">2,528 train frames</span>
+    <span class="chip g">551 val frames</span>
+    <span class="chip">1,295 test frames</span>
+    <span class="chip a">median slot 65×65 px</span>
+    <span class="chip">~36 boxes / frame</span>
+    <span class="chip mono">frames 1000×750 (4:3)</span>
+  </div>
+
+  <div class="note">
+    <b class="t">ⓘ What is a “preset” (factory default)?</b>
+    Ultralytics ships <b>every</b> training knob with a default value. If you call
+    <code class="inline">model.train()</code> and say nothing, those values apply
+    <b>silently</b> — augmentation included (mosaic is ON by default!). C4's job is to walk
+    every knob: <b>keep the good presets, override the bad ones, and write them all down</b>
+    so the report can say “this exact protocol produced these numbers”, and so no run
+    silently differs from another.
+  </div>
+
+  <div class="note green">
+    <b class="t">✅ Round-3 sitting (9 Dec 2026) — questions answered, decisions recorded</b>
+    Every knob card below now carries a green <b>✅ Confirmed</b> strip where the team has
+    locked an answer, and a blue <b>💬 Q&amp;A</b> block where a question was asked —
+    explaining how the value is chosen, whether it can be revisited, and how (the re-lock
+    rule). Headline decisions: <b>all runs on Google Colab (edu account)</b> ·
+    <b>winner criterion = 3-set</b> (val selects, test once at the end) ·
+    <b>augmentation off for E1/E2/E3</b>, declared block on for E4/E5 only.
+  </div>
+
+  <div class="legend">
+    <span>🔴 <b>needs a team decision</b></span>
+    <span>🟡 <b>preset kept, but recorded</b> (changing it needs a reason)</span>
+    <span><span class="tag pro">PROTOCOL</span> identical on every machine</span>
+    <span><span class="tag run">RUNTIME</span> adapts per machine, results-neutral</span>
+  </div>
+</header>
+
+<!-- ================= §0 ================= -->
+<section id="s0">
+  <div class="sechead">
+    <div class="kicker">§0 · Run environments</div>
+    <h2>One protocol, several machines</h2>
+    <p>Teammates could have trained on different hardware — high-spec local GPUs <i>or</i>
+    Google Colab on low/mid-spec laptops. <b>Decided (9 Dec 2026): Colab for every run.</b>
+    Two knob classes keep comparisons fair either way:</p>
+  </div>
+
+  <div class="note green">
+    <b class="t">✅ Environment decision (9 Dec 2026) — Google Colab (edu account) for every run</b>
+    All experiments E1–E5 will execute on Google Colab (edu account — the tier exposes a
+    <b>T4 · 16 GB</b>; record the actual GPU in the run's environment label if it differs).
+    One environment for every run means <b>§0 rule 1 is satisfied by construction</b> — no
+    comparison can ever straddle two machines — and every results table carries the label
+    <code class="inline">colab-T4</code>. If a run must ever fall back to a local GPU, that
+    comparison's baseline re-runs on the new machine first (rule 1).
+  </div>
+
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card">
+      <h3><span class="tag pro">PROTOCOL KNOBS</span></h3>
+      <p><b>Identical in every run, on every machine.</b> They define the experiment —
+      changing one means you are running a <i>different experiment</i>, and the re-lock rule
+      applies (both runs of the affected comparison are re-run).</p>
+      <div class="chips">
+        <span class="chip mono">imgsz</span><span class="chip mono">epochs</span>
+        <span class="chip mono">batch</span><span class="chip mono">optimizer + LR family</span>
+        <span class="chip mono">augmentation block</span><span class="chip mono">seed</span>
+        <span class="chip mono">AMP</span><span class="chip mono">loss gains</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3><span class="tag run">RUNTIME KNOBS</span></h3>
+      <p><b>Adapt freely per machine.</b> They touch speed and memory only — never results.
+      Write down what you used, but never compare them.</p>
+      <div class="chips">
+        <span class="chip mono">device</span><span class="chip mono">workers</span>
+        <span class="chip mono">cache</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="knob">
+    <div class="khead"><span class="kname">check yourself</span>
+      <span class="tag run">mini-quiz</span></div>
+    <p class="plain">Click a knob to guess its class (protocol / runtime), then check.
+    If a knob shapes <i>what the model learns</i>, it's protocol; if it only shapes
+    <i>how fast the machine gets there</i>, it's runtime.</p>
+    <div class="widget">
+      <div class="wlabel">Sort the knobs</div>
+      <div class="pool" id="sorterPool"></div>
+      <div class="presetbtns">
+        <button class="btn" id="sorterCheck">Check answers</button>
+        <button class="btn ghost" id="sorterReset">Reset</button>
+        <span class="cnt" id="sorterScore" style="font:700 13px var(--mono);color:#475569"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Rule 1 — a head-to-head runs on ONE machine</h3>
+      <p class="mini">E1 vs E2 — and each of E3/E4/E5 against its baseline — must execute on
+      the same machine. Never split a comparison pair across GPUs. If the team must move
+      environments mid-project, the baseline re-runs in the new environment first.</p>
+    </div>
+    <div class="card">
+      <h3>Rule 2 — record the environment per run</h3>
+      <p class="mini">Every results table gains an <code class="inline">environment</code>
+      label, e.g. <span class="chip mono">colab-T4</span>
+      <span class="chip mono">local-RTX4050</span> — so the report can state where each
+      number came from.</p>
+    </div>
+  </div>
+
+  <div class="note blue" style="margin-top:14px">
+    <b class="t">Why is batch a PROTOCOL knob and not a runtime knob?</b>
+    It feels like memory, but it shapes <b>optimization</b>: smaller batches give noisier
+    gradient estimates, which changes the path the model takes. So the team fixes ONE
+    value that the <i>weakest</i> training environment can hold — §2 proposes <b>8</b>.
+    Stronger machines simply finish faster; they do <b>not</b> raise batch.
+  </div>
+</section>
+
+<!-- ================= §1 ================= -->
+<section id="s1">
+  <div class="sechead">
+    <div class="kicker">§1 · Model &amp; data</div>
+    <h2>What we start from, and what we point training at</h2>
+    <p>Two of these four rows carry the biggest traps in the whole protocol: the checkpoint
+    defines E1 vs E2, and the val key decides whether “best” is an honest number.</p>
+  </div>
+
+  <!-- base weights -->
+  <article class="knob" id="k-baseweights">
+    <div class="khead"><span class="kname">Base weights</span>
+      <span class="tag red">🔴 team decision</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">start from COCO-pretrained checkpoint <b>yolov8s.pt / yolo11s.pt</b></span>
+    </div>
+    <div class="decided">✅ <b>Team decision (9 Dec 2026):</b> E1 starts from
+      <code class="inline">yolov8s.pt</code>, E2 from <code class="inline">yolo11s.pt</code>;
+      the <b>winner of E1 vs E2</b> — decided on val, §7 — then carries E3, E4, E5, …
+      <span class="sub">“yolo11s will probably win” is a fair hypothesis — and exactly the
+      hypothesis E1 vs E2 exists to test. The report decides on numbers, not
+      expectations.</span>
+    </div>
+    <p class="plain">The COCO-pretrained checkpoint every run starts from. Its
+    <b>backbone</b> already recognizes general visual features (edges, textures, object
+    shapes — learned from 80 COCO classes). Our two classes are new, so the
+    <b>detection head is re-built</b> and learns from our labels. That combination is
+    <b>fine-tuning / transfer learning</b> — C4's mandate, and exactly what the brief
+    demands (it explicitly rejects “download and run a pretrained model”).</p>
+    <div class="widget">
+      <div class="wlabel">What transfers and what is rebuilt — flip the run</div>
+      <div class="presetbtns">
+        <div class="seg" id="ckptSeg">
+          <button class="on" data-ck="yolov8s.pt">E1 · yolov8s.pt</button>
+          <button data-ck="yolo11s.pt">E2 · yolo11s.pt</button>
+        </div>
+        <span class="chip mono" id="ckptChip">E1 → yolov8s.pt</span>
+      </div>
+      <div class="flow" style="margin-top:12px">
+        <div class="fbox">
+          <h4>COCO pretraining</h4>
+          <p>330k images, 80 classes</p>
+          <div class="clsr"><span>person</span><span>car</span><span>dog</span><span>…80</span></div>
+        </div>
+        <div class="arr">→</div>
+        <div class="fbox tint">
+          <h4>Backbone + neck</h4>
+          <p><b>kept from the checkpoint</b><br>general “what things look like” features</p>
+        </div>
+        <div class="arr">→</div>
+        <div class="fbox good">
+          <h4>Detection head</h4>
+          <p><b>rebuilt for 2 classes</b><br>learns from our slot labels</p>
+          <div class="clsr ours"><span>free_slot</span><span>occupied_slot</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> E1 and E2 are <i>defined</i> by which
+    checkpoint they start from — it is the single declared difference between them, so
+    the comparison measures architecture, nothing else.</p>
+  </article>
+
+  <!-- pretrained -->
+  <article class="knob" id="k-pretrained">
+    <div class="khead"><span class="kname">pretrained</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>True</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>True</b></span>
+      <span class="kept k">kept</span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): pretrained = True.</b></div>
+    <p class="plain">The flag that actually loads the checkpoint. It looks redundant — of
+    course we want the weights — but it's the belt to the base-weights braces.</p>
+    <div class="widget">
+      <div class="wlabel">Flip it to see what would silently change</div>
+      <div class="seg" id="preSeg">
+        <button class="on" data-p="1">pretrained=True</button>
+        <button data-p="0">pretrained=False</button>
+      </div>
+      <div class="flowrow" style="margin-top:10px">
+        <div class="fbox good" id="preGood">
+          <h4>True — fine-tune ✓</h4>
+          <p>COCO features load into the backbone; the rebuilt head learns from our labels.
+          Strong start, fast convergence — the experiment we named.</p>
+        </div>
+        <div class="fbox bad hidden" id="preBad">
+          <h4>False — from scratch ✗</h4>
+          <p>Random initialization, 2,528 images. Weeks of COCO knowledge thrown away —
+          <b>a different experiment wearing the same name.</b></p>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> silence this flag and the run trains from
+    scratch — same folder name, same report table, completely different science.</p>
+  </article>
+
+  <!-- data config -->
+  <article class="knob" id="k-data">
+    <div class="khead"><span class="kname">data</span>
+      <span class="tag amb">🟡 recorded</span></div>
+    <div class="pv">
+      <span class="box">yaml paths + <b>nc</b> + <b>names</b> from our frozen dataset tree</span>
+      <span class="arrow">→</span>
+      <span class="box ours"><b>dataset_final/dataset.yaml</b></span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): as planned —
+      <code class="inline">dataset_final/dataset.yaml</code>.</b></div>
+    <p class="plain">The little file YOLO reads to find everything: where the images live,
+    where the labels live, how many classes there are, and what they're called.</p>
+    <div class="widget">
+      <div class="wlabel">dataset.yaml — the only dataset training may look at</div>
+<pre>path: dataset_final
+train: images/train   <span style="color:#94a3b8"># 2,528 frames</span>
+val:   images/val     <span style="color:#4ade80"># 551 frames  ← the val key (decided, see below)</span>
+test:  images/test    <span style="color:#94a3b8"># 1,295 frames — touched once, at the end</span>
+nc: 2
+names: [free_slot, occupied_slot]</pre>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> it points training at the frozen
+    <code class="inline">dataset_final/</code> tree — any other yaml is a different dataset.
+    The 3-way split was re-verified on 2 Dec: 551 val frames / 20,271 boxes.</p>
+  </article>
+
+  <!-- val key -->
+  <article class="knob" id="k-valkey">
+    <div class="khead"><span class="kname">val key</span>
+      <span class="tag red">🔴 decided ✅</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">what Ultralytics validates against <b>every epoch</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours"><b>val: images/val</b> (round-2 vote, 2 Dec 2026)</span>
+    </div>
+    <p class="plain">Every epoch, Ultralytics scores the model on one split and uses that
+    signal to save <code class="inline">best.pt</code> (and to early-stop, if enabled).
+    <b>Which split that is</b> is one line in the yaml — and it's the difference between an
+    honest benchmark and accidentally grading your own exam.</p>
+    <div class="widget">
+      <div class="wlabel">Flip the key — watch where “best” gets decided</div>
+      <div class="seg" id="valSeg">
+        <button class="on" data-v="val">val: images/val ✅</button>
+        <button data-v="test">val: images/test ⚠️</button>
+      </div>
+      <div class="flowcol">
+        <div class="flowrow" id="valFlowA">
+          <div class="fbox"><h4>train</h4><p>2,528 frames<br>every epoch</p></div>
+          <div class="arr">→</div>
+          <div class="fbox good"><h4>val · 551 frames</h4><p>the signal that picks
+            <b>best.pt</b></p></div>
+          <div class="arr">→</div>
+          <div class="fbox tint"><h4>test · 1,295 frames</h4><p>evaluated <b>once</b>, at
+            the very end — untouched by selection</p></div>
+        </div>
+        <div class="flowrow hidden" id="valFlowB">
+          <div class="fbox"><h4>train</h4><p>2,528 frames<br>every epoch</p></div>
+          <div class="arr">→</div>
+          <div class="fbox bad"><h4>test · 1,295 frames ⚠️</h4><p>the model selection
+            signal — <b>60 looks at the exam</b></p></div>
+          <div class="arr">→</div>
+          <div class="fbox bad"><h4>best.pt</h4><p>chosen <b>on the test set</b> →
+            inflated results</p></div>
+        </div>
+      </div>
+      <div class="warnline g show" id="valVerdictG">✅ Model selection on val; test is
+        evaluated once, at the end. The 551-frame val split exists precisely so this
+        never happens.</div>
+      <div class="warnline r" id="valVerdictR">⚠️ You graded the exam 60 times and kept
+        the best attempt. Test numbers become meaningless — this is the classic silent
+        leak the val split was built to prevent.</div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> with
+    <code class="inline">val = test</code>, <code class="inline">best.pt</code> is silently
+    chosen on the test set → inflated results. Decided by the round-2 vote: model selection
+    on val, test once at the end. <b>✅ decided — 3-way rebuild verified 2 Dec: 551 frames /
+    20,271 boxes.</b></p>
+    <div class="decided">✅ <b>Re-confirmed (9 Dec 2026): the validation set is
+    involved</b> — model selection on <code class="inline">images/val</code>, test
+    evaluated once at the end.</div>
+  </article>
+</section>
+
+<!-- ================= §2 ================= -->
+<section id="s2">
+  <div class="sechead">
+    <div class="kicker">§2 · Input size &amp; hardware</div>
+    <h2>How big the network's canvas is — and who pays for it</h2>
+    <p>Our slots are small. The input size decides how much of each slot survives the
+    resize; the batch size decides the weakest machine that can run the protocol at all.</p>
+  </div>
+
+  <!-- imgsz -->
+  <article class="knob" id="k-imgsz">
+    <div class="khead"><span class="kname">imgsz</span>
+      <span class="tag red">🔴 team decision</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>640</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>960</b></span>
+      <span class="kept c">changed</span>
+    </div>
+    <p class="plain">The square edge length every image is resized (letterboxed) to, for
+    training <b>and</b> inference. Detection heads predict at fixed strides of this canvas
+    — small objects need a large canvas.</p>
+    <div class="widget">
+      <div class="wlabel">Drag the size — watch what happens to one 65×65 px slot</div>
+      <input type="range" id="imgszRange" min="640" max="1280" step="32" value="960">
+      <div class="imgszrow">
+        <div class="slotprev">
+          <div class="frame"><canvas id="slotCanvas" width="62" height="62"></canvas></div>
+          <div class="cap" id="slotCap">one median slot, as the network sees it</div>
+        </div>
+        <div>
+          <div class="stats">
+            <div class="stat"><b id="imgszVal">960</b>canvas (px)</div>
+            <div class="stat"><b id="slotPx">62.4</b>slot on canvas (px)</div>
+            <div class="stat"><b id="slotCells">≈2.0</b>stride-32 cells</div>
+            <div class="stat"><b id="lbLabel">960×720</b>letterboxed frame</div>
+          </div>
+          <div class="compare">
+            <figure><canvas id="cmp640" width="42" height="42"></canvas>
+              <figcaption>preset <b>640</b> → slot ≈42 px, ~1.3 cells</figcaption></figure>
+            <figure><canvas id="cmp960" width="62" height="62"></canvas>
+              <figcaption>ours <b>960</b> → slot ≈62 px, ~2 cells</figcaption></figure>
+          </div>
+          <div class="verdict g" id="imgszVerdict">✓ 960 — our locked value, same on every
+            machine. The 640 preset would shrink the median slot to ≈42 px.</div>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> 640 is the silent default — too small
+    for our slots (65×65 px in 1000×750 frames becomes ≈42 px). At 960 it stays ≈62 px:
+    enough geometry for the head's 32-px strides to work with. And <b>every run on every
+    machine must share the same size</b>, or the comparison is unfair.</p>
+    <div class="qa">
+      <div class="q">How do we decide the size — and on Colab (edu account, T4), is 960
+        really the best? Do we readjust it later if performance is poor?</div>
+      <p class="a"><b>imgsz is decided by the data, not by the GPU.</b> Our median slot is
+      65×65 px in 1000×750 frames; letterboxed to 960 it keeps ≈62 px ≈ 2 stride-32 cells
+      (the floor the detection head likes); the 640 preset drops it to ≈42 px ≈ 1.3
+      cells. On Colab's T4, memory is no constraint at all (batch 8 · 960 · AMP ≈ 5 of
+      16 GB) — you <i>could</i> afford 1280, but it nearly doubles per-epoch compute for
+      marginal detail gain, and every run must share one size anyway.</p>
+      <p class="a">“Best” is only knowable through an ablation — which would be its own
+      declared experiment (E6+). For this matrix, 960 is the right protocol choice:
+      small-object detail without quadrupling cost.</p>
+      <p class="a">Readjusting later: only via the <b>re-lock rule</b>. If E1's error
+      analysis shows misses concentrated on the <i>smallest</i> slots and the overlays
+      point to resolution (not labels or the optimizer), re-lock imgsz and re-run
+      <b>both</b> runs of the affected comparison. Never nudge it per-run to chase a
+      number — and the test pass must infer at the same 960.</p>
+      <span class="bl">Bottom line: lock 960 — revisit only through the re-lock rule.</span>
+    </div>
+  </article>
+
+  <!-- batch -->
+  <article class="knob" id="k-batch">
+    <div class="khead"><span class="kname">batch</span>
+      <span class="tag red">🔴 team decision</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>16</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>8</b></span>
+      <span class="kept c">changed</span>
+    </div>
+    <p class="plain">Images processed per optimizer step. It shapes <b>optimization</b>
+    (small batches = noisier gradients = a different training path), not just memory — so
+    it's a protocol knob with ONE value for every run on every machine.</p>
+    <div class="widget">
+      <div class="wlabel">Pick a batch — see the schedule and who can hold it</div>
+      <input type="range" id="batchRange" min="0" max="5" step="1" value="2">
+      <div class="stats" style="margin-top:8px">
+        <div class="stat"><b id="batchVal">8</b>images / step</div>
+        <div class="stat"><b id="batchSteps">316</b>steps / epoch</div>
+        <div class="stat"><b id="batchTotal">18,960</b>steps @ 60 epochs</div>
+        <div class="stat"><b id="batchVram">~5.0 GB</b>VRAM rule-of-thumb</div>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>gradient noise</span>
+          <div class="tr"><div class="fill" id="noiseBar" style="width:59%"></div></div>
+          <span id="noiseLbl">medium</span></div>
+      </div>
+      <div class="envrow">
+        <span class="env" id="env0">Laptop RTX 4050 · 6 GB</span>
+        <span class="env" id="env1">Colab free T4 · 16 GB</span>
+        <span class="env" id="env2">High-spec local · 24 GB</span>
+      </div>
+      <div class="verdict g" id="batchVerdict">✓ 8 — our locked value: the weakest
+        training environment's limit. Stronger machines just finish faster.</div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> autobatch
+    (<code class="inline">-1</code>) sizes itself to whatever GPU it sees — different
+    machines would silently train <i>different experiments</i>. Fix one value the weakest
+    environment can hold: <b>8</b> fits a 6 GB laptop GPU at imgsz 960 with AMP, and is
+    trivial for Colab's free T4 or any high-spec local GPU. (VRAM figures are a
+    rule-of-thumb for planning, not a benchmark.)</p>
+    <div class="qa">
+      <div class="q">Is 8 really the best batch on Colab (edu account) — or do we
+        readjust later?</div>
+      <p class="a">Batch is not a “best-or-worst” knob — it sets gradient noise and must
+      be <b>one value for every run</b>. 8 gives 316 steps/epoch → ≈19k steps over 60
+      epochs, and its noisier gradients act as mild regularization on a 2,528-image
+      dataset.</p>
+      <p class="a">With the move to Colab-only, the old binding constraint (a 6 GB
+      laptop) is gone — a T4 holds 16 (the preset) easily. But raising it now buys
+      nothing: it halves the number of optimizer steps and changes gradient noise — a
+      new experiment, not a free upgrade. It also keeps the door shut on running a pair
+      locally if Colab quota ever forces it. If the team prefers 16, decide <b>now</b>,
+      in the sitting — what the protocol forbids is deciding after seeing results.</p>
+      <p class="a">Readjusting later: same re-lock rule — any change re-runs both sides
+      of every affected comparison.</p>
+      <span class="bl">Bottom line: lock 8. Switch to 16 only by a team vote <i>before</i>
+      E1 — never mid-project.</span>
+    </div>
+  </article>
+
+  <!-- AMP -->
+  <article class="knob" id="k-amp">
+    <div class="khead"><span class="kname">amp</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>True</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>True</b> (everywhere)</span>
+      <span class="kept k">kept</span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): AMP = True, everywhere.</b></div>
+    <p class="plain">Mixed-precision training: fp16 where safe, fp32 where not.
+    Roughly halves VRAM at negligible accuracy cost — the default on every modern GPU,
+    local or Colab.</p>
+    <div class="widget">
+      <div class="wlabel">Why batch 8 at imgsz 960 fits a 6 GB laptop</div>
+      <div class="bars">
+        <div class="bar"><span>fp32 (amp=False)</span>
+          <div class="tr"><div class="fill bad" style="width:100%"></div></div>
+          <span>~2×</span></div>
+        <div class="bar"><span>AMP fp16 ✓</span>
+          <div class="tr"><div class="fill good" style="width:55%"></div></div>
+          <span>~1×</span></div>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> tiny numeric differences vs fp32 are
+    accepted and documented — part of the protocol, same setting on every machine.</p>
+  </article>
+
+  <!-- device -->
+  <article class="knob" id="k-device">
+    <div class="khead"><span class="kname">device</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag run">RUNTIME</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>auto</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours"><b>Google Colab (edu account)</b> — GPU auto-assigned (T4 class)</span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): all runs on Google Colab (edu
+    account)</b> — GPU auto-assigned (T4 class, 16 GB); every results table carries the
+    environment label <code class="inline">colab-T4</code> (§0 rule 2).</div>
+    <p class="plain">Which GPU the run uses. With the 9 Dec decision every run executes on
+    Colab and the GPU is auto-assigned; recorded in the run's environment label.
+    Speed only, never results.</p>
+  </article>
+</section>
+
+<!-- ================= §3 ================= -->
+<section id="s3">
+  <div class="sechead">
+    <div class="kicker">§3 · Schedule</div>
+    <h2>How long, and when to stop</h2>
+    <p>Every run on every machine must see an <b>identical schedule</b> — that's the simplest
+    guarantee that comparisons stay fair.</p>
+  </div>
+
+  <!-- epochs -->
+  <article class="knob" id="k-epochs">
+    <div class="khead"><span class="kname">epochs</span>
+      <span class="tag red">🔴 team decision</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>100</b> <span style="color:#94a3b8">(+ early stopping)</span></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>60, fixed</b></span>
+      <span class="kept c">changed</span>
+    </div>
+    <p class="plain">Full passes over the 2,528-frame train split:
+    60 epochs × ~316 iterations (2,528 ÷ batch 8) ≈ <b>19k optimizer steps</b> —
+    comfortably past where s-sized models converge on ~2.5k images.</p>
+    <div class="widget">
+      <div class="wlabel">Press play — one run of the schedule (illustrative sketch)</div>
+      <svg class="chart" id="epChart" viewBox="0 0 560 200"></svg>
+      <div class="playrow">
+        <button class="btn" id="epPlay">▶ Play</button>
+        <label style="font-size:13px"><input type="checkbox" id="epPat"> patience=25
+          (early stop)</label>
+        <span class="cnt" id="epCnt">epoch 0 · 0 steps</span>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> the preset is 100 <i>with</i> early
+    stopping — the number silently varies run to run. Early stopping on val is available
+    again (val key decided), but fixed epochs remain the simplest guarantee that every run,
+    on every machine, sees an identical schedule. <i>If loss curves show clear underfit,
+    re-lock and re-run both.</i></p>
+    <div class="qa">
+      <div class="q">How do we determine the best epoch value — is 60 best on Colab? And
+        early stopping: we only know the stopping point after training, right?</div>
+      <p class="a">Nobody can know the “best” epoch count in advance — that's why the
+      protocol fixes a generous <b>upper bound</b> from scaling heuristics (an s-sized
+      model on ~2.5k images converges well inside 60; the 100 preset is tuned for far
+      larger datasets) and lets val + <code class="inline">best.pt</code> do the actual
+      selecting. Epochs is also a protocol knob: the value doesn't move with the
+      machine — 60 on Colab is 60 anywhere.</p>
+      <p class="a">You're right about the mechanics: the best epoch is only knowable
+      <b>after</b> training — which is exactly why the schedule is locked <i>before</i>
+      the run and never tuned during it. Ultralytics tracks it for you: every epoch it
+      validates on val and keeps <code class="inline">best.pt</code> from the val-best
+      epoch. Early stopping doesn't <i>find</i> that point — it just stops wasting GPU
+      time once patience runs out past it (see the chart above: a plateaued run ends
+      ≈epoch 47, same model).</p>
+      <p class="a">Post-E1 check: if the loss is still falling and val still rising at
+      60, the run underfit — re-lock (e.g. 80) and re-run <b>both</b> E1 and E2.
+      Otherwise 60 stands.</p>
+      <span class="bl">Bottom line: 60 fixed + best.pt on val; early stopping is the
+      optional time-saver, not the selector.</span>
+    </div>
+  </article>
+
+  <!-- patience -->
+  <article class="knob" id="k-patience">
+    <div class="khead"><span class="kname">patience</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>100</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">≥ epochs (off) — or <b>25</b> if the team prefers early stop</span>
+    </div>
+    <p class="plain">Epochs without <b>val</b> improvement before auto-stop. With val
+    restored, this signal is real again — patience may be lowered (e.g. 25) to save time.
+    The checkbox in the chart above shows what that looks like.</p>
+    <p class="why"><b>Why it must be explicit:</b> either choice is fine; it must simply be
+    <b>identical across the comparison</b> — E1 and E2 use the same value.</p>
+    <div class="qa">
+      <div class="q">Do we even need to set patience — and if so, is 25 really the best
+        value for us?</div>
+      <p class="a">You must write down <b>a</b> value either way. The preset is 100 —
+      with epochs=60 that means early stopping can never trigger: that's the “off”
+      option, and it's valid.</p>
+      <p class="a">If you take the time savings, the sane band for a 60-epoch budget is
+      20–30: “25 straight epochs without val improvement (~40% of the whole run) means
+      it won't recover.” 25 isn't magic — it's the standard quarter-of-budget choice; 30
+      is a touch more conservative, 20 a touch greedier. The hard rule is only that
+      <b>E1 and E2 use the same value</b> — otherwise the pair inherits a schedule
+      difference.</p>
+      <p class="a">Colab reality: edu sessions are quota-limited and shared; a run that
+      stops at ~47 instead of 60 saves ~20% wall-clock on <i>every</i> experiment.</p>
+      <span class="bl">Bottom line: set 25 (recommended) or leave it off — decide once,
+      apply identically to every run.</span>
+    </div>
+  </article>
+</section>
+
+<!-- ================= §4 ================= -->
+<section id="s4">
+  <div class="sechead">
+    <div class="kicker">§4 · Optimizer</div>
+    <h2>Defaults kept, locked by writing them down</h2>
+    <p>Every value below is the Ultralytics preset. They are sane — C4 records them so
+    “we tuned it later” drift can't happen, and names the optimizer so `auto` mode can't
+    swap it mid-project.</p>
+  </div>
+
+  <!-- optimizer -->
+  <article class="knob" id="k-optimizer">
+    <div class="khead"><span class="kname">optimizer</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>auto</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>SGD</b></span>
+      <span class="kept c">changed</span>
+    </div>
+    <p class="plain">The gradient-descent variant that turns each batch's loss into weight
+    updates. The preset <code class="inline">auto</code> <b>picks</b> an optimizer (and
+    learning rate) by heuristics — a batch-size change could flip it mid-project and
+    quietly confound comparisons. Naming <b>SGD</b> freezes that.</p>
+    <p class="why"><b>Why it must be explicit:</b> the rest of this section (LR, momentum,
+    weight decay, warmup, loss gains) is SGD's family — recording the family together is
+    what makes the protocol reproducible.</p>
+    <div class="qa">
+      <div class="q">Why SGD — is it really the most suitable for our case? What about
+        the other optimizers?</div>
+      <p class="a">Two reasons, one practical and one scientific. <b>(1)</b> The preset
+      <code class="inline">auto</code> chooses an optimizer <i>and</i> a learning rate
+      from dataset heuristics — a silent choice that can differ between runs and quietly
+      confound every comparison; naming SGD freezes the family. <b>(2)</b> SGD + momentum
+      is the classic detection fine-tuning workhorse — YOLO's own recipes are SGD-based,
+      and its behavior with small batches + warmup is thoroughly understood.</p>
+      <p class="a">“Really the best?” Honest answer: on small-data fine-tuning, AdamW
+      sometimes converges a few epochs sooner but generalizes no better; SGD's noisier
+      steps even act as mild regularization. Optimizer differences are second-order for
+      us — <b>comparability is first-order</b>. Testing optimizers is a legitimate
+      future experiment (E6+), not a mid-project tweak.</p>
+      <span class="bl">Bottom line: SGD, locked. Optimizer comparison = declared future
+      work, if the team ever wants it.</span>
+    </div>
+  </article>
+
+  <!-- LR family -->
+  <article class="knob" id="k-lr">
+    <div class="khead"><span class="kname">lr0 · lrf · warmup · cos_lr</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>0.01 · 0.01 · 3 epochs · False</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>same — kept</b></span>
+      <span class="kept k">kept</span>
+    </div>
+    <p class="plain">The learning-rate schedule: start at <code class="inline">lr0</code>,
+    warm up over 3 epochs (ramping from tiny values — protects the freshly rebuilt head
+    from destructive early steps), then decay to
+    <code class="inline">lr0 × lrf</code> by the last epoch — linearly (preset) or on a
+    cosine curve.</p>
+    <div class="widget">
+      <div class="wlabel">Shape the schedule — every slider is a knob the team locked</div>
+      <svg class="chart" id="lrChart" viewBox="0 0 560 200"></svg>
+      <div class="stats" style="margin-top:8px">
+        <div class="stat">lr0 <b id="lr0Val">0.01</b></div>
+        <div class="stat">lrf <b id="lrfVal">0.01</b> → final LR <b id="lrfFinal">0.0001</b></div>
+        <div class="stat">warmup <b id="warmVal">3.0</b> epochs</div>
+        <div class="stat">cos_lr <b id="cosVal">False (linear)</b></div>
+      </div>
+      <div class="presetbtns">
+        <input type="range" id="lr0Range" min="0.002" max="0.05" step="0.001" value="0.01"
+               style="width:130px" title="lr0">
+        <input type="range" id="lrfRange" min="0.002" max="0.2" step="0.002" value="0.01"
+               style="width:130px" title="lrf">
+        <input type="range" id="warmRange" min="0" max="10" step="0.5" value="3"
+               style="width:110px" title="warmup epochs">
+        <label style="font-size:13px"><input type="checkbox" id="cosChk"> cosine decay</label>
+        <button class="btn ghost" id="lrReset">Reset to preset</button>
+      </div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> defaults are sane; recording them is the
+    protocol. Final LR = lr0 × lrf = 0.01 × 0.01 = 0.0001.</p>
+    <div class="qa">
+      <div class="q">How do we decide lr0 and lrf — are 0.01 and 0.01 the best for our
+        case? Do we readjust lr0 during the experiments?</div>
+      <p class="a"><b>lr0 = 0.01</b> is SGD's field-standard starting LR for YOLO
+      detection (the Adam family would start ~1e-3 — one reason not to mix families
+      casually). Ultralytics also normalizes LR to a nominal batch of 64, so 0.01 means
+      the same thing at batch 8 — no manual rescaling.</p>
+      <p class="a"><b>lrf = 0.01</b> sets the anneal depth: final LR = lr0 × lrf =
+      0.0001 — two orders of magnitude below the start, the standard schedule for a
+      ~60-epoch run. The last epochs make only fine adjustments, which is what a
+      converged head wants. A larger lrf (0.05) would leave the model “hot” at the end;
+      a smaller one changes little.</p>
+      <p class="a">“Readjust during the experiment” is precisely the drift C4 exists to
+      prevent. If E1's loss diverges (LR too high) or crawls (too low), treat it as a
+      protocol incident: log it, diagnose once, re-run <b>both</b> — never a per-run
+      nudge.</p>
+      <span class="bl">Bottom line: 0.01 / 0.01, recorded, locked.</span>
+    </div>
+    <div class="qa">
+      <div class="q">How do we decide the warmup epochs — is 3 too early, too late, or
+        just fine?</div>
+      <p class="a">Warmup exists for <b>our exact scenario</b>: a pretrained backbone with
+      a freshly rebuilt, random head. The head's early gradients are wild; ramping LR and
+      momentum over 3 epochs lets it catch up before full-speed steps hit the whole
+      network. Too short (0–1) risks early damage; too long (8–10) burns epochs of a
+      60-epoch budget in slow motion. 3/60 = 5% — the universal YOLO default, tuned for
+      transfer learning.</p>
+      <span class="bl">Bottom line: 3 is just fine.</span>
+    </div>
+    <div class="qa">
+      <div class="q">cos_lr — should it be False or True? What does the choice affect?</div>
+      <p class="a">Only the <b>shape</b> of the decay from lr0 to lr0×lrf (drag the cosine
+      checkbox in the chart above): linear = constant slope; cosine = gentle → faster
+      mid-run → gentle. Cosine sometimes gives marginally smoother late convergence; on
+      our scale the difference is typically smaller than run-to-run noise. Whichever you
+      choose, every run uses it — a schedule-shape change mid-project would be an
+      undeclared variable.</p>
+      <span class="bl">Bottom line: keep False (preset, classic YOLO schedule).</span>
+    </div>
+  </article>
+
+  <!-- momentum -->
+  <article class="knob" id="k-momentum">
+    <div class="khead"><span class="kname">momentum</span>
+      <span class="tag amb">🟡 recorded</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>0.937</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>0.937</b></span>
+      <span class="kept k">kept</span>
+    </div>
+    <p class="plain">SGD's velocity term: each step keeps a fraction
+    <code class="inline">m</code> of the previous step and adds the fresh gradient — a
+    rolling average that smooths the descent path.</p>
+    <div class="widget">
+      <div class="wlabel">Toy descent — one weight, noisy gradient (not our real loss)</div>
+      <canvas id="momCanvas" width="560" height="170"
+              style="width:100%;height:auto;background:#fff;border-radius:10px;
+                     border:1px solid var(--line)"></canvas>
+      <div class="playrow">
+        <button class="btn" id="momRun">▶ Run descent</button>
+        <button class="btn ghost" id="momReset">Reset</button>
+        <label style="font-size:13px">momentum <b id="momVal" style="font-family:var(--mono)">0.937</b></label>
+        <input type="range" id="momRange" min="0" max="0.98" step="0.001" value="0.937"
+               style="width:140px">
+        <span class="cnt" id="momCnt"></span>
+      </div>
+      <p class="mini" style="margin-top:8px">Low momentum follows every noise wiggle.
+      0.937 keeps a rolling average — faster, smoother descent. (Too high would
+      overshoot.)</p>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> same as the LR family — a sane preset,
+    written down so it can't drift.</p>
+    <div class="qa">
+      <div class="q">Is 0.937 really suitable for our case?</div>
+      <p class="a">It's YOLO's tuned default — deliberately a hair under the generic 0.9
+      with a bit more smoothing (see the toy above: low momentum zigzags on noise; 0.9+
+      rolls through it; 0.99 would overshoot). It's SGD's matched companion — and with
+      SGD locked, it comes with the family. Fine-tuning is insensitive within
+      0.9–0.95.</p>
+      <span class="bl">Bottom line: keep 0.937.</span>
+    </div>
+  </article>
+
+  <!-- weight decay + loss gains -->
+  <div class="grid g2">
+    <article class="knob" id="k-wd" style="margin:0">
+      <div class="khead"><span class="kname">weight_decay</span>
+        <span class="tag amb">🟡 recorded</span></div>
+      <div class="pv">
+        <span class="box">preset <b>0.0005</b></span>
+        <span class="arrow">→</span>
+        <span class="box ours"><b>0.0005</b></span>
+        <span class="kept k">kept</span>
+      </div>
+      <p class="plain">L2 regularisation — penalises large weights, a mild overfitting
+      protection. Kept at the preset, recorded like everything else in SGD's family.</p>
+      <div class="qa">
+        <div class="q">Is 0.0005 good for our case?</div>
+        <p class="a">It's mild L2 — the detection-standard amount. Stronger (0.01+,
+        common in classification/AdamW recipes) can underfit a 2,528-image dataset; zero
+        removes a mild overfit guard. Near-balanced classes + a small dataset → mild is
+        right.</p>
+        <span class="bl">Bottom line: keep 0.0005.</span>
+      </div>
+    </article>
+    <article class="knob" id="k-gains" style="margin:0">
+      <div class="khead"><span class="kname">box · cls · dfl</span>
+        <span class="tag amb">🟡 recorded</span>
+        <span class="tag pro">PROTOCOL</span></div>
+      <div class="pv">
+        <span class="box">preset <b>7.5 / 0.5 / 1.5</b></span>
+        <span class="arrow">→</span>
+        <span class="box ours"><b>7.5 / 0.5 / 1.5</b></span>
+        <span class="kept k">kept</span>
+      </div>
+      <p class="plain">The three loss terms' weights — how much each error type pulls the
+      gradients:</p>
+      <div class="bars">
+        <div class="bar"><span><b>box 7.5</b> — location</span>
+          <div class="tr"><div class="fill" style="width:100%"></div></div><span></span></div>
+        <div class="bar"><span><b>cls 0.5</b> — class</span>
+          <div class="tr"><div class="fill" style="width:7%"></div></div><span></span></div>
+        <div class="bar"><span><b>dfl 1.5</b> — box-edge</span>
+          <div class="tr"><div class="fill" style="width:20%"></div></div><span></span></div>
+      </div>
+      <p class="why" style="border:0;padding-top:6px">Our classes are near-balanced
+      (53% / 47%) → defaults need no adjustment.</p>
+      <div class="qa">
+        <div class="q">Are the suggested loss gains (7.5 / 0.5 / 1.5) already good
+          enough?</div>
+        <p class="a">They're YOLO's tuned default balance — and they happen to fit our
+        task: <b>box 7.5</b> dominates, which is what we want when the deliverable is
+        tight slot geometry; <b>cls 0.5</b> is light, correct for near-balanced classes
+        (53/47) with no pathology to reweight; <b>dfl 1.5</b> sharpens box edges. Loss
+        reweighting is a classic tuning trap — it would be a new experiment, not a fix
+        for anything we've observed.</p>
+        <span class="bl">Bottom line: keep 7.5 / 0.5 / 1.5.</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= §5 ================= -->
+<section id="s5">
+  <div class="sechead">
+    <div class="kicker">§5 · Augmentation — C5</div>
+    <h2>The one that sinks projects if left alone</h2>
+  </div>
+  <div class="note red">
+    <b class="t">⚠ The trap</b>
+    Ultralytics trains with augmentation <b>ON by default — silently</b>. If E1/E2/E3 ran
+    with presets, then E4 (“add augmentation”) would measure <i>nothing</i>: the
+    “baseline” already had it, and the whole comparison matrix loses credibility. Every
+    switch below is forced to <b>0</b> for E1/E2/E3.
+  </div>
+
+  <div class="decided">✅ <b>Confirmed understanding (9 Dec 2026):</b> augmentation is
+    <b>fully disabled (all 0)</b> for E1, E2 and E3; the declared block switches ON only
+    for <b>E4</b> and <b>E5</b> (E5 = CLAHE + the same block). The per-experiment
+    checklist table below makes this concrete.</div>
+
+  <div class="knob">
+    <div class="khead"><span class="kname">augmentation playground</span>
+      <span class="tag red">🔴 forced to 0 for baselines</span></div>
+    <p class="plain">A cartoon parking lot stands in for our frames. Toggle each
+    augmentation to see what it does to an image — then compare the three preset buttons.
+    The twelve <b>switches</b> (plus <code class="inline">copy_paste</code>, already 0) are
+    what C5 locks to zero.</p>
+    <div class="widget">
+      <div class="augwrap">
+        <div>
+          <div class="augStage" id="augStage">
+            <div class="augView" id="augView">
+              <div class="augSingle">
+                <svg class="scene" id="lotScene" viewBox="0 0 320 210"></svg>
+                <div class="mixlayer"><svg viewBox="0 0 320 210" id="lotMix"></svg></div>
+              </div>
+              <div class="augMosaic">
+                <svg viewBox="0 0 320 210"><use href="#lotSym"/><rect width="320" height="210" fill="#fde68a" opacity=".22"/></svg>
+                <svg viewBox="0 0 320 210"><use href="#lotSym"/><rect width="320" height="210" fill="#3b82f6" opacity=".16"/></svg>
+                <svg viewBox="0 0 320 210"><use href="#lotSym"/><rect width="320" height="210" fill="#fca5a5" opacity=".2"/></svg>
+                <svg viewBox="0 0 320 210"><use href="#lotSym"/><rect width="320" height="210" fill="#1e3a8a" opacity=".3"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="augBanner g" id="augBanner">E1/E2/E3 baseline — every augmentation
+            forced to 0. E4 will measure the difference.</div>
+          <p class="augNote">Previews exaggerate each effect a few × so the change is
+          visible at a glance; the recorded values are the protocol. Mosaic shows the
+          4-image stitch; mixup overlays a second scene; copy_paste pastes extra cars.</p>
+        </div>
+        <div class="augcontrols" id="augControls"></div>
+      </div>
+      <div class="presetbtns" style="margin-top:14px">
+        <button class="btn" id="btnBase">E1/E2/E3 · all OFF (locked)</button>
+        <button class="btn warn" id="btnPreset">Ultralytics preset (silent defaults)</button>
+        <button class="btn ghost" id="btnE4">E4 · declared block</button>
+      </div>
+    </div>
+    <p class="why"><b>E4's declared values</b> (the <i>only</i> sanctioned change, per
+    <code class="inline">project_plan.md</code>):
+    <code class="inline">hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, degrees=10, translate=0.1,
+    scale=0.5, fliplr=0.5</code> — <b>mosaic stays 0</b>.</p>
+  </div>
+
+  <article class="knob" id="k-augtable">
+    <div class="khead"><span class="kname">aug × experiment</span>
+      <span class="tag red">🔴 the checklist</span></div>
+    <p class="plain">Every switch, every run — “one declared change” in numbers. Only
+    <b>seven</b> values are ever non-zero; the rest stay 0 everywhere and are locked so
+    they stay 0. (E3 and E5 differ in the <i>images</i> they read — CLAHE copies — not in
+    any switch below. Cross-check §7's one-variable matrix.)</p>
+    <div class="widget">
+      <div class="tblwrap">
+        <table>
+          <tr><th>switch</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th></tr>
+          <tr><td><code>hsv_h</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.015</td><td class="chg">0.015</td></tr>
+          <tr><td><code>hsv_s</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.7</td><td class="chg">0.7</td></tr>
+          <tr><td><code>hsv_v</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.4</td><td class="chg">0.4</td></tr>
+          <tr><td><code>degrees</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">10</td><td class="chg">10</td></tr>
+          <tr><td><code>translate</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.1</td><td class="chg">0.1</td></tr>
+          <tr><td><code>scale</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.5</td><td class="chg">0.5</td></tr>
+          <tr><td><code>shear</code></td><td>0</td><td>0</td><td>0</td>
+              <td>0</td><td>0</td></tr>
+          <tr><td><code>perspective</code></td><td>0</td><td>0</td><td>0</td>
+              <td>0</td><td>0</td></tr>
+          <tr><td><code>flipud</code></td><td>0</td><td>0</td><td>0</td>
+              <td>0</td><td>0</td></tr>
+          <tr><td><code>fliplr</code></td><td>0</td><td>0</td><td>0</td>
+              <td class="chg">0.5</td><td class="chg">0.5</td></tr>
+          <tr><td><code>mosaic</code></td><td>0</td><td>0</td><td>0</td>
+              <td>0 ⚠</td><td>0 ⚠</td></tr>
+          <tr><td><code>mixup · copy_paste</code></td><td>0</td><td>0</td><td>0</td>
+              <td>0</td><td>0</td></tr>
+        </table>
+      </div>
+      <p class="mini" style="margin-top:10px">⚠ mosaic deliberately stays <b>0 even in
+      E4/E5</b> — composites break the one-camera-view, fixed-slot-geometry assumption
+      our labels rely on.</p>
+    </div>
+    <div class="qa">
+      <div class="q">Do we need to apply ALL the settings shown in the playground?</div>
+      <p class="a">No — the playground shows every switch so the team understands what
+      each one does: <b>teaching, not prescribing</b>. The declared block (per
+      <code class="inline">project_plan.md</code>) is only the seven amber cells above:
+      the HSV trio + degrees, translate, scale, fliplr. Everything else stays 0 in every
+      experiment.</p>
+      <span class="bl">Bottom line: E1/E2/E3 → all OFF; E4/E5 → the declared seven
+      (mosaic stays 0).</span>
+    </div>
+  </article>
+
+  <div class="note green">
+    <b class="t">Why is mosaic so bad for us?</b>
+    It stitches 4 images into one training sample (preset probability <b>1.0</b> — every
+    image!). Composites break the “one camera view, fixed slot geometry” assumption our
+    labels rely on — and E4 keeps it 0 too (declared).
+  </div>
+</section>
+
+<!-- ================= §6 ================= -->
+<section id="s6">
+  <div class="sechead">
+    <div class="kicker">§6 · Reproducibility &amp; run artifacts</div>
+    <h2>Same numbers twice, and a paper trail that proves it</h2>
+  </div>
+
+  <!-- seed -->
+  <article class="knob" id="k-seed">
+    <div class="khead"><span class="kname">seed</span>
+      <span class="tag red">🔴 team decision</span>
+      <span class="tag pro">PROTOCOL</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>0</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours">Our protocol <b>0</b></span>
+      <span class="kept k">kept</span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): the seed value itself is arbitrary —
+    the rule is that <u>every experiment uses the same one</u>.</b> We keep the preset
+    <b>0</b> for all runs.</div>
+    <p class="plain">The RNG seed for weight init and data shuffling. Same seed + same
+    inputs → the same shuffled order, the same batches, the same run — the report's
+    reproducibility claim.</p>
+    <div class="widget">
+      <div class="wlabel">Deal the frames twice — change one seed</div>
+      <div class="seedbox">
+        <div class="seedpanel">
+          <div class="inrow">Run A · seed
+            <input type="number" id="seedA" value="0" min="0" max="9999"></div>
+          <div class="frames" id="framesA"></div>
+        </div>
+        <div class="seedpanel">
+          <div class="inrow">Run B · seed
+            <input type="number" id="seedB" value="0" min="0" max="9999"></div>
+          <div class="frames" id="framesB"></div>
+        </div>
+      </div>
+      <div class="seednote same" id="seedNote">identical seed → identical order →
+        identical batches → the same run, twice ✓</div>
+    </div>
+    <p class="why"><b>Why it must be explicit:</b> avoids “which run was the good one?” —
+    and the brief demands a stated protocol. Try seed 0 vs 42 above: same images, same
+    content — only the order changes.</p>
+  </article>
+
+  <!-- project / name -->
+  <article class="knob" id="k-project">
+    <div class="khead"><span class="kname">project · name</span>
+      <span class="tag amb">🟡 recorded</span></div>
+    <div class="pv">
+      <span class="box">Ultralytics preset <b>runs/ + auto</b></span>
+      <span class="arrow">→</span>
+      <span class="box ours"><b>runs/e1_yolov8s</b>, <b>runs/e2_yolo11s</b>,
+        <b>runs/e3_clahe</b>, …</span>
+    </div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): as planned</b> — the naming
+    convention above, one folder per experiment.</div>
+    <p class="plain">Where the run folder goes: Ultralytics writes
+    <code class="inline">weights/</code>, <code class="inline">args.yaml</code>,
+    <code class="inline">results.csv</code>, curve plots and
+    <code class="inline">train_batch*.jpg</code> here. A naming convention keeps E1–E5
+    findable; every results table additionally records the run's environment label
+    (§0 rule 2). See the run-folder tree in the Appendix.</p>
+  </article>
+
+  <!-- small knobs -->
+  <div class="grid g3">
+    <article class="knob" id="k-saveperiod" style="margin:0">
+      <div class="khead"><span class="kname">save_period</span>
+        <span class="tag amb">🟡</span></div>
+      <div class="pv"><span class="box">preset <b>-1</b></span>
+        <span class="arrow">→</span><span class="box ours"><b>-1</b></span>
+        <span class="kept k">kept</span></div>
+      <div class="decided">✅ Confirmed 9 Dec: as planned (<b>-1</b>).</div>
+      <p class="plain" style="font-size:13.5px">Checkpoint interval. -1 → saves
+      <code class="inline">best.pt</code> + <code class="inline">last.pt</code> only.
+      Enough; periodic snapshots waste disk.</p>
+    </article>
+    <article class="knob" id="k-cache" style="margin:0">
+      <div class="khead"><span class="kname">cache</span>
+        <span class="tag amb">🟡</span><span class="tag run">RUNTIME</span></div>
+      <div class="pv"><span class="box">preset <b>False</b></span>
+        <span class="arrow">→</span><span class="box ours"><b>False</b> local ·
+        optional <b>True</b> on Colab</span></div>
+      <div class="decided">✅ Confirmed 9 Dec: as planned — <b>False</b> by default,
+        optional <b>True</b> on Colab (runtime knob, results-neutral).</div>
+      <p class="plain" style="font-size:13.5px">Pre-loads images in RAM. Speeds epochs,
+      no effect on results — enable on machines with spare RAM, off otherwise.</p>
+    </article>
+    <article class="knob" id="k-workers" style="margin:0">
+      <div class="khead"><span class="kname">workers</span>
+        <span class="tag amb">🟡</span><span class="tag run">RUNTIME</span></div>
+      <div class="pv"><span class="box">preset <b>8</b></span>
+        <span class="arrow">→</span><span class="box ours"><b>8</b></span>
+        <span class="kept k">kept</span></div>
+      <div class="decided">✅ Confirmed 9 Dec: as planned — <b>8</b> (runtime knob,
+        adjust freely).</div>
+      <p class="plain" style="font-size:13.5px">Dataloader processes. Throughput only —
+      no effect on results.</p>
+      <div class="qa">
+        <div class="q">Why 8 — is it needed? Too many, too few, or sufficient?</div>
+        <p class="a">Workers are the dataloader's parallel processes that read + decode
+        images so the GPU never starves. Pure <b>runtime</b>: zero effect on results —
+        only epoch wall-clock. 8 is the preset and a good default on 8-core machines;
+        Colab's free/edu tier exposes ~2 vCPUs, so 8 processes can't truly run in
+        parallel there — it neither helps nor harms.</p>
+        <p class="a">If epochs feel slow and GPU utilization dips between batches, try
+        4 — or enable <code class="inline">cache</code>, which makes workers matter
+        less.</p>
+        <span class="bl">Bottom line: keep 8; adjust freely if Colab's CPU is the
+        bottleneck — results cannot change.</span>
+      </div>
+    </article>
+    <article class="knob" id="k-rect" style="margin:0">
+      <div class="khead"><span class="kname">rect</span>
+        <span class="tag amb">🟡</span></div>
+      <div class="pv"><span class="box">preset <b>False</b></span>
+        <span class="arrow">→</span><span class="box ours"><b>False</b></span>
+        <span class="kept k">kept</span></div>
+      <div class="decided">✅ Confirmed 9 Dec: as planned (<b>False</b>).</div>
+      <p class="plain" style="font-size:13.5px">Rectangular (aspect-preserving) batches.
+      Our frames are 4:3 — rect could help, but keep the simple square canvas for
+      comparability. Default off; deviation needs a reason.</p>
+    </article>
+    <article class="knob" id="k-plots" style="margin:0">
+      <div class="khead"><span class="kname">plots</span>
+        <span class="tag amb">🟡</span></div>
+      <div class="pv"><span class="box">preset <b>True</b></span>
+        <span class="arrow">→</span><span class="box ours"><b>True</b></span>
+        <span class="kept k">kept</span></div>
+      <div class="decided">✅ Confirmed 9 Dec: as planned (<b>True</b>).</div>
+      <p class="plain" style="font-size:13.5px">Auto-figures: labels, curves, batches,
+      confusion matrix — the report's evidence base, for free.</p>
+    </article>
+    <article class="knob" id="k-existok" style="margin:0">
+      <div class="khead"><span class="kname">val key, refresher</span></div>
+      <p class="plain" style="font-size:13.5px">Everything above rides on the §1 decision:
+      model selection happens on <b>val</b>, and <b>test</b> is touched once, at the end.</p>
+      <div class="decided">✅ Confirmed 9 Dec: as planned.</div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= §7 ================= -->
+<section id="s7">
+  <div class="sechead">
+    <div class="kicker">§7 · Decision rules</div>
+    <h2>The rules that ride on top of the knobs</h2>
+  </div>
+
+  <!-- winner criterion -->
+  <article class="knob" id="k-winner">
+    <div class="khead"><span class="kname">winner criterion</span>
+      <span class="tag red">🔴</span></div>
+    <p class="plain">How E1 vs E2 is decided. The <b>3-set flow is the team's decision</b>
+    (9 Dec 2026); the 2-set wording stays reachable for reference — it's the caveat the
+    doc recorded before val was restored.</p>
+    <div class="decided">✅ <b>Decided (9 Dec 2026): the 3-set wording.</b> Model selection
+    happens on <b>val</b>; the test pass runs <b>once, at the very end</b>. The 2-set
+    caveat no longer applies to us.</div>
+    <div class="widget">
+      <div class="seg" id="winSeg">
+        <button data-w="2">2-set wording (test decides)</button>
+        <button class="on" data-w="3">3-set wording (val selects) ✅</button>
+      </div>
+      <div class="flow hidden" style="margin-top:12px" id="winFlow2">
+        <div class="fbox"><h4>① test mAP@0.5</h4><p>higher wins —
+          <b>this is the documented caveat</b></p></div>
+        <div class="arr">tie →</div>
+        <div class="fbox"><h4>② mAP@0.5:0.95</h4><p>stricter IoU ladder</p></div>
+        <div class="arr">tie →</div>
+        <div class="fbox"><h4>③ FPS</h4><p>deployment speed</p></div>
+      </div>
+      <div class="flow" style="margin-top:12px" id="winFlow3">
+        <div class="fbox good"><h4>① val selects the winner</h4><p>best.pt on val, compare
+          on val</p></div>
+        <div class="arr">→</div>
+        <div class="fbox tint"><h4>② test pass — once</h4><p>at the very end, on the
+          chosen model(s)</p></div>
+        <div class="arr">→</div>
+        <div class="fbox"><h4>③ report</h4><p>the test number is the honest number</p></div>
+      </div>
+      <div class="warnline a" id="winNote2" style="background:var(--amberbg);
+        color:#92400e;border:1px solid var(--amberln)">2-set caveat (kept for reference):
+        the winner number comes from the set the model wasn't selected on — the report
+        would have to state this.</div>
+      <div class="warnline g show" id="winNote3">✅ 3-set — decided (round-2 val vote,
+        confirmed 9 Dec 2026): selection happens on val and the test pass happens once,
+        at the very end.</div>
+    </div>
+  </article>
+
+  <!-- one-variable rule / matrix -->
+  <article class="knob" id="k-matrix">
+    <div class="khead"><span class="kname">one-variable rule</span>
+      <span class="tag red">🔴</span></div>
+    <p class="plain">E3/E4/E5 each change <b>exactly one thing</b> vs the winning baseline.
+    Click a row to see its single declared change.</p>
+    <div class="widget">
+      <div class="tblwrap">
+        <table id="ematrix">
+          <tr><th>run</th><th>base weights</th><th>images</th><th>augmentation</th>
+              <th>the question</th></tr>
+          <tr class="ex" data-x="E1 is the reference — everything is measured against it. No cell changes; it *is* the baseline.">
+            <td><b>E1</b></td><td>yolov8s.pt</td><td>original</td><td>all OFF</td>
+            <td>baseline</td></tr>
+          <tr class="ex" data-x="E2 changes exactly one cell vs E1: base weights → yolo11s.pt. The comparison measures architecture, nothing else.">
+            <td><b>E2</b></td><td class="chg">yolo11s.pt</td><td>original</td><td>all OFF</td>
+            <td>which architecture is better?</td></tr>
+          <tr class="ex" data-x="E3 changes exactly one cell vs the winning baseline: images → CLAHE-enhanced (clipLimit 2.0, 8×8 tiles, LAB L-channel).">
+            <td><b>E3</b></td><td>winner</td><td class="chg">CLAHE</td><td>all OFF</td>
+            <td>does CLAHE help?</td></tr>
+          <tr class="ex" data-x="E4 changes exactly one cell vs the winning baseline: augmentation → the declared HSV + geometric block (mosaic stays 0).">
+            <td><b>E4</b></td><td>winner</td><td>original</td>
+            <td class="chg">HSV + geometric</td>
+            <td>does augmentation improve generalisation?</td></tr>
+          <tr class="ex" data-x="E5 combines E3's and E4's single changes — that IS its declared question: does the combination beat each alone?">
+            <td><b>E5</b></td><td>winner</td><td class="chg">CLAHE</td>
+            <td class="chg">HSV + geometric</td>
+            <td>does the combination beat each alone?</td></tr>
+        </table>
+      </div>
+      <div class="callout" id="matrixCallout">Click a row ↑</div>
+    </div>
+  </article>
+
+  <!-- re-lock -->
+  <div class="note red">
+    <b class="t">🔒 The re-lock rule</b>
+    Any protocol number changed mid-project re-runs <b>every affected comparison</b> —
+    both runs of the pair, in the same environment. This is what “locked before E1” means
+    in practice.
+  </div>
+
+  <!-- C5 proof -->
+  <article class="knob" id="k-c5proof">
+    <div class="khead"><span class="kname">C5 proof</span>
+      <span class="tag red">🔴 after the first run</span></div>
+    <p class="plain">After the first run, open
+    <code class="inline">runs/e1_yolov8s/args.yaml</code> and confirm every augmentation
+    value is 0 — that file is the checklist's C5 evidence. This is what you'll see:</p>
+    <div class="widget">
+      <div class="wlabel">args.yaml — the protocol proof (excerpt)</div>
+<pre id="argsPre">model: yolov8s.pt
+data: dataset_final/dataset.yaml
+imgsz: 960
+epochs: 60
+batch: 8
+optimizer: SGD
+lr0: 0.01
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+seed: 0
+amp: true
+<span class="augline">hsv_h: 0.0</span>
+<span class="augline">hsv_s: 0.0</span>
+<span class="augline">hsv_v: 0.0</span>
+<span class="augline">degrees: 0.0</span>
+<span class="augline">translate: 0.0</span>
+<span class="augline">scale: 0.0</span>
+<span class="augline">shear: 0.0</span>
+<span class="augline">perspective: 0.0</span>
+<span class="augline">flipud: 0.0</span>
+<span class="augline">fliplr: 0.0</span>
+<span class="augline">mosaic: 0.0</span>
+<span class="augline">mixup: 0.0</span></pre>
+      <div class="presetbtns">
+        <button class="btn" id="argsCheck">Run the C5 check</button>
+        <span class="cnt" id="argsVerdict" style="font:700 13px var(--mono);color:#475569">
+          twelve zeros to verify</span>
+      </div>
+    </div>
+    <p class="why"><b>(copy_paste is also 0 — already the preset, locked with the rest.)</b>
+    If any of these lines is non-zero in a baseline run, the run is not the protocol:
+    stop, fix, re-run.</p>
+  </article>
+</section>
+
+<!-- ================= APPENDIX ================= -->
+<section id="apx">
+  <div class="sechead">
+    <div class="kicker">Appendix</div>
+    <h2>What the first run will produce — and the Colab recipe</h2>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Inside runs/e1_yolov8s/</h3>
+      <div class="tree">
+runs/e1_yolov8s/
+├─ weights/<span class="hi">best.pt</span>   <span class="dim">← champion (highest val mAP)</span>
+├─ weights/last.pt
+├─ <span class="hi">args.yaml</span>         <span class="dim">← the protocol proof (C5: the twelve zeros)</span>
+├─ results.csv       <span class="dim">← per-epoch metrics</span>
+├─ results.png · PR curves · confusion matrix
+└─ train_batch*.jpg  <span class="dim">← what the network actually saw</span>
+      </div>
+      <p class="mini" style="margin-top:10px"><b>Immediate post-run checks:</b></p>
+      <ol class="tight">
+        <li><code class="inline">args.yaml</code> shows the twelve zeros → tick C5</li>
+        <li>loss curves sane and converged → epochs confirmed</li>
+        <li>prediction overlays on a handful of test frames → the first honest look</li>
+      </ol>
+      <p class="mini">Then E2 repeats with <code class="inline">yolo11s.pt</code> and
+      identical everything.</p>
+    </div>
+    <div class="card">
+      <h3>Running on Google Colab (low/mid-spec laptops)</h3>
+      <ol class="tight">
+        <li><b>Environment:</b> first cell —
+          <code class="inline">pip install -r requirements.txt</code> (or plain
+          <code class="inline">pip install ultralytics</code>). Free tier gives a T4
+          (16 GB) — comfortably above the protocol's needs at imgsz 960 / batch 8 / AMP.</li>
+        <li><b>Data up:</b> the repo carries labels + manifests, not the 1.4 GB of frame
+          copies. Rebuild locally once
+          (<code class="inline">python3 scripts/build_dataset.py</code>), zip
+          <code class="inline">dataset_final/</code>, upload to Drive, mount + unzip in
+          Colab.</li>
+        <li><b>Weights:</b> <code class="inline">yolov8s.pt</code> /
+          <code class="inline">yolo11s.pt</code> auto-download on first use.</li>
+        <li><b>Runs down:</b> point <code class="inline">project</code> at a <b>Drive</b>
+          path so weights, <code class="inline">args.yaml</code>,
+          <code class="inline">results.csv</code> and plots survive the session — Colab
+          sessions die after ~12 h; a 60-epoch run finishes comfortably inside that.</li>
+        <li><b>Reproducibility:</b> same seed, same knobs — the environment label is
+          <code class="inline">colab-T4</code>, recorded per §0 rule 2. If a comparison's
+          baseline ran locally, re-run the baseline on Colab first (§0 rule 1).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Pairs with <b>docs/training_protocol_c4.md</b> (the decision form — its Proposed column is
+  what this page explains).<br>
+  Single self-contained HTML — share the file as-is, no internet needed to view it.
+  Protocol as of 2 Dec 2026 · Ultralytics 8.4.224 presets · round-3 team sitting
+  (questions answered + confirmed decisions) integrated 9 Dec 2026.
+</footer>
+
+<!-- parking-lot symbol for mosaic cells -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="lotSym" viewBox="0 0 320 210"></symbol>
+</svg>
+
+</div><!-- /wrap -->
+
+<script>
+"use strict";
+const $ = (id)=>document.getElementById(id);
+
+/* =============================================================
+   nav scrollspy
+============================================================= */
+(function(){
+  const links=[...document.querySelectorAll('.nav .links a')];
+  const map={}; links.forEach(a=>map[a.getAttribute('href').slice(1)]=a);
+  const obs=new IntersectionObserver((es)=>{
+    es.forEach(e=>{ if(e.isIntersecting){
+      links.forEach(l=>l.classList.remove('on'));
+      const l=map[e.target.id]; if(l) l.classList.add('on');
+    }});
+  },{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('section[id],header[id]').forEach(s=>obs.observe(s));
+})();
+
+/* =============================================================
+   §0 sorter quiz
+============================================================= */
+(function(){
+  const knobs=[
+    ['imgsz','P'],['epochs','P'],['batch','P'],['optimizer','P'],['lr0 / lrf','P'],
+    ['augmentation','P'],['seed','P'],['AMP','P'],['loss gains','P'],
+    ['device','R'],['workers','R'],['cache','R']
+  ];
+  const pool=$('sorterPool'); if(!pool) return;
+  const order=[...knobs].sort(()=>Math.random()-.5);
+  order.forEach(([name,ans])=>{
+    const b=document.createElement('button');
+    b.className='schip'; b.textContent=name; b.dataset.ans=ans; b.dataset.g='?';
+    b.setAttribute('data-state','?');
+    b.onclick=()=>{
+      if(b.dataset.ok) return;
+      const cycle={'?':'P','P':'R','R':'?'};
+      b.dataset.g=cycle[b.dataset.g];
+      b.setAttribute('data-state', b.dataset.g==='P'?'PROTOCOL':
+        b.dataset.g==='R'?'RUNTIME':'?');
+      b.className='schip'+(b.dataset.g==='P'?' guessP':b.dataset.g==='R'?' guessR':'');
+    };
+    pool.appendChild(b);
+  });
+  $('sorterCheck').onclick=()=>{
+    let ok=0,total=0;
+    [...pool.children].forEach(b=>{
+      total++; b.classList.remove('ok','ko');
+      if(b.dataset.g===b.dataset.ans){b.classList.add('ok');ok++;}
+      else if(b.dataset.g!=='?'){b.classList.add('ko');}
+      else {b.classList.add('ko');}
+    });
+    $('sorterScore').textContent=ok+' / '+total+' correct';
+  };
+  $('sorterReset').onclick=()=>{
+    [...pool.children].forEach(b=>{
+      b.dataset.g='?'; b.setAttribute('data-state','?');
+      b.className='schip';
+    });
+    $('sorterScore').textContent='';
+  };
+})();
+
+/* =============================================================
+   §1 checkpoint toggle / pretrained / val key
+============================================================= */
+(function(){
+  const seg=$('ckptSeg');
+  seg.addEventListener('click',(e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...seg.children].forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    $('ckptChip').textContent=(b.dataset.ck==='yolov8s.pt'?'E1 → ':'E2 → ')+b.dataset.ck;
+  });
+  const pre=$('preSeg');
+  pre.addEventListener('click',(e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...pre.children].forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    const on=b.dataset.p==='1';
+    $('preGood').classList.toggle('hidden',!on);
+    $('preBad').classList.toggle('hidden',on);
+  });
+  const vs=$('valSeg');
+  vs.addEventListener('click',(e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...vs.children].forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    const test=b.dataset.v==='test';
+    $('valFlowA').classList.toggle('hidden',test);
+    $('valFlowB').classList.toggle('hidden',!test);
+    $('valVerdictG').classList.toggle('show',!test);
+    $('valVerdictR').classList.toggle('show',test);
+  });
+})();
+
+/* =============================================================
+   §2 imgsz explorer
+============================================================= */
+(function(){
+  function drawSlot(c,n){
+    c.width=n; c.height=n;
+    const x=c.getContext('2d'), u=n/100;
+    x.fillStyle='#8a93a5'; x.fillRect(0,0,n,n);
+    x.strokeStyle='#f8fafc'; x.lineWidth=Math.max(1,n*.055);
+    x.beginPath();
+    x.moveTo(12*u,62*u); x.lineTo(12*u,8*u); x.lineTo(88*u,8*u); x.lineTo(88*u,62*u);
+    x.stroke();
+    const rr=(a,b,w,h)=>{ if(x.roundRect){x.beginPath();x.roundRect(a,b,w,h,7*u);}
+      else {x.beginPath();x.rect(a,b,w,h);} };
+    rr(18*u,14*u,64*u,46*u); x.fillStyle='#e11d48'; x.fill();
+    rr(24*u,26*u,52*u,10*u); x.fillStyle='#dbeafe'; x.fill();
+    rr(24*u,40*u,52*u,12*u); x.fillStyle='rgba(0,0,0,.18)'; x.fill();
+  }
+  function rr2(x,a,b,w,h,r){ if(x.roundRect){x.beginPath();x.roundRect(a,b,w,h,r);}
+    else {x.beginPath();x.rect(a,b,w,h);} }
+
+  const range=$('imgszRange'); if(!range) return;
+  drawSlot($('cmp640'),42); drawSlot($('cmp960'),62);
+  function upd(){
+    const s=+range.value;
+    const scale=s/1000, slot=65*scale, cells=slot/32;
+    const fh=Math.round(750*scale), pad=Math.round((s-fh)/2);
+    $('imgszVal').textContent=s;
+    $('slotPx').textContent=slot.toFixed(1);
+    $('slotCells').textContent='≈'+cells.toFixed(1);
+    $('lbLabel').textContent=s+'×'+fh+' +'+pad;
+    drawSlot($('slotCanvas'),Math.max(24,Math.round(slot)));
+    const v=$('imgszVerdict');
+    if(s===960){ v.className='verdict g';
+      v.textContent='✓ 960 — our locked value, same on every machine. The 640 preset would shrink the median slot to ≈42 px.';}
+    else if(s<960){ v.className='verdict a';
+      v.textContent='⚠ below protocol — slots lose detail ('+slot.toFixed(0)+' px, '+cells.toFixed(1)+' stride cells).';}
+    else { v.className='verdict a';
+      v.textContent='allowed, but every run on every machine must share the same size — that\'s the rule.';}
+  }
+  range.addEventListener('input',upd); upd();
+})();
+
+/* =============================================================
+   §2 batch calculator
+============================================================= */
+(function(){
+  const range=$('batchRange'); if(!range) return;
+  const BS=[2,4,8,16,32,64];
+  const envs=[{el:$('env0'),mem:6},{el:$('env1'),mem:16},{el:$('env2'),mem:24}];
+  const noiseLbl={2:'very high',4:'high',8:'medium',16:'mild',32:'low',64:'very low'};
+  function upd(){
+    const b=BS[+range.value];
+    const steps=Math.ceil(2528/b), total=steps*60;
+    const vram=1.2+b*0.48;
+    $('batchVal').textContent=b;
+    $('batchSteps').textContent=steps.toLocaleString('en');
+    $('batchTotal').textContent=total.toLocaleString('en');
+    $('batchVram').textContent='~'+vram.toFixed(1)+' GB';
+    envs.forEach(e=>{
+      const ok=vram<=e.mem*0.92;
+      e.el.className='env '+(ok?'ok':'no');
+      e.el.textContent=e.el.textContent.replace(/ ✓| ✗ OOM/g,'')+(ok?' ✓':' ✗ OOM');
+    });
+    $('noiseBar').style.width=Math.round(100*(1-Math.log2(b)/7))+'%';
+    $('noiseLbl').textContent=noiseLbl[b];
+    const v=$('batchVerdict');
+    if(b===8){ v.className='verdict g';
+      v.textContent='✓ 8 — our locked value: the weakest training environment\'s limit. Stronger machines just finish faster.';}
+    else { v.className='verdict a';
+      v.textContent=(b<8?'smaller than protocol — noisier gradients, wasted capacity.':
+        'bigger than protocol — the 6 GB laptop cannot hold it, so machines would silently differ.');}
+  }
+  range.addEventListener('input',upd); upd();
+})();
+
+/* =============================================================
+   §3 epochs chart
+============================================================= */
+(function(){
+  const svg=$('epChart'); if(!svg) return;
+  const W=560,H=200,L=46,R=512,T=16,B=168;
+  const m=(e)=>{
+    let v=.87*(1-Math.exp(-e/8));               // fast rise
+    if(e>10) v+=.02*Math.sin(e*.9);             // gentle texture
+    if(e>22) v-=.13*(1-Math.exp(-(e-22)/12));  // slow overfit decline
+    return Math.max(0,v);
+  };
+  let pts=[]; for(let e=0;e<=60;e+=.5) pts.push([e,m(e)]);
+  let bestE=0,bestV=0; for(let e=1;e<=60;e++){ if(m(e)>bestV){bestV=m(e);bestE=e;} }
+  const X=e=>L+e*(R-L)/60, Y=v=>B-v/0.95*(B-T);
+  const path=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  const stopE=Math.min(60,bestE+25);
+  let html='';
+  html+='<line class="axis" x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/>';
+  html+='<line class="axis" x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+B+'"/>';
+  [0,15,30,45,60].forEach(e=>{ html+='<text x="'+X(e)+'" y="'+(B+14)+'" text-anchor="middle">'+e+'</text>'; });
+  [0,.3,.6,.9].forEach(v=>{ html+='<line class="axis" x1="'+L+'" y1="'+Y(v)+'" x2="'+R+'" y2="'+Y(v)+'" stroke-dasharray="2 4" opacity=".5"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>'; });
+  html+='<text x="'+(L+R)/2+'" y="'+(H-4)+'" text-anchor="middle">epoch</text>';
+  html+='<rect id="epShade" x="'+X(stopE)+'" y="'+T+'" width="'+(R-X(stopE))+'" height="'+(B-T)+'" fill="#dc2626" opacity="0" style="transition:opacity .3s"/>';
+  html+='<path id="epArea" d="'+path+'" fill="none"/>';
+  html+='<line id="epStop" class="dash" x1="'+X(stopE)+'" y1="'+T+'" x2="'+X(stopE)+'" y2="'+B+'" opacity="0" style="transition:opacity .3s"/>';
+  const saves=60-stopE;
+  const stopTxt='stop @ '+stopE+(saves>0?' · saves '+saves+' ep':'');
+  const stopOver=(X(stopE)+5+stopTxt.length*5.8)>(W-10);
+  html+='<text id="epStopLbl" x="'+(stopOver?(X(stopE)-5):(X(stopE)+5))+'" y="'+(T+12)+'" text-anchor="'+(stopOver?'end':'start')+'" fill="#dc2626" opacity="0" style="transition:opacity .3s">'+stopTxt+'</text>';
+  html+='<circle id="epBest" cx="'+X(bestE)+'" cy="'+Y(bestV)+'" r="4" fill="#16a34a" opacity="0" style="transition:opacity .3s"/>';
+  html+='<text id="epBestLbl" x="'+X(bestE)+'" y="'+(Y(bestV)-8)+'" text-anchor="middle" fill="#16a34a" opacity="0" style="transition:opacity .3s">best @ '+bestE+'</text>';
+  html+='<path id="epCurve" class="curve" d="'+path+'"/>';
+  html+='<circle id="epDot" r="5" class="dot" cx="'+X(0)+'" cy="'+Y(m(0))+'" opacity="0"/>';
+  html+='<text x="'+(L+4)+'" y="'+(T+2)+'" style="font-size:10px">val mAP@0.5 (sketch)</text>';
+  svg.innerHTML=html;
+  const curve=svg.querySelector('#epCurve');
+  const len=curve.getTotalLength();
+  curve.style.strokeDasharray=len; curve.style.strokeDashoffset=len;
+  let raf=null;
+  $('epPat').addEventListener('change',()=>{
+    const on=$('epPat').checked;
+    ['epStop','epStopLbl','epShade'].forEach(id=>svg.querySelector('#'+id).style.opacity=on?1:0);
+    ['epBest','epBestLbl'].forEach(id=>svg.querySelector('#'+id).style.opacity=on?1:0);
+  });
+  function setCnt(e){ $('epCnt').textContent='epoch '+e+' · '+(e*316).toLocaleString('en')+' steps'; }
+  $('epPlay').onclick=()=>{
+    if(raf) cancelAnimationFrame(raf);
+    const stop=$('epPat').checked?stopE:60;
+    curve.style.strokeDashoffset=len;
+    const t0=performance.now(), dur=2600;
+    (function step(now){
+      let p=Math.min(1,(now-t0)/dur);
+      const pe=p*stop/60;
+      curve.style.strokeDashoffset=len*(1-pe);
+      const pt=curve.getPointAtLength(len*pe);
+      const dot=svg.querySelector('#epDot');
+      dot.setAttribute('cx',pt.x); dot.setAttribute('cy',pt.y); dot.style.opacity=1;
+      setCnt(Math.round(pe*60));
+      if(p<1) raf=requestAnimationFrame(step);
+      else { raf=null; setCnt(stop); }
+    })(t0);
+  };
+})();
+
+/* =============================================================
+   §4 LR schedule chart
+============================================================= */
+(function(){
+  const svg=$('lrChart'); if(!svg) return;
+  const W=560,H=200,L=52,R=512,T=16,B=168;
+  const X=e=>L+e*(R-L)/60;
+  let lr0=.01,lrf=.01,warm=3,cos=false;
+  function lrAt(e){
+    if(warm>0&&e<warm) return lr0*e/warm;
+    const t=(e-warm)/(60-warm);
+    if(cos) return lr0*(lrf+(1-lrf)*.5*(1+Math.cos(Math.PI*t)));
+    return lr0*(1-(1-lrf)*t);
+  }
+  function draw(){
+    const maxY=lr0*1.15, Y=v=>B-v/maxY*(B-T);
+    let pts=[]; for(let e=0;e<=60;e+=.5) pts.push([e,lrAt(e)]);
+    let html='';
+    html+='<line class="axis" x1="'+L+'" y1="'+B+'" x2="'+R+'" y2="'+B+'"/>';
+    html+='<line class="axis" x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+B+'"/>';
+    [0,.25,.5,.75,1].forEach(f=>{ const v=lr0*f;
+      html+='<line class="axis" x1="'+L+'" y1="'+Y(v)+'" x2="'+R+'" y2="'+Y(v)+'" stroke-dasharray="2 4" opacity=".5"/>';
+      html+='<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v.toFixed(3)+'</text>'; });
+    [0,30,60].forEach(e=>html+='<text x="'+X(e)+'" y="'+(B+14)+'" text-anchor="middle">'+e+'</text>');
+    if(warm>0){ html+='<rect x="'+L+'" y="'+T+'" width="'+(X(warm)-L)+'" height="'+(B-T)+'" fill="#fde68a" opacity=".25"/>';
+      html+='<text x="'+(L+(X(warm)-L)/2)+'" y="'+(T+10)+'" text-anchor="middle" fill="#92400e" style="font-size:9.5px">warmup</text>'; }
+    html+='<text x="'+(L+R)/2+'" y="'+(H-4)+'" text-anchor="middle">epoch</text>';
+    html+='<path class="curve" d="'+pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')+'"/>';
+    html+='<circle cx="'+X(60)+'" cy="'+Y(lrAt(60))+'" r="4" fill="#dc2626"/>';
+    html+='<text x="'+(X(60)-4)+'" y="'+(Y(lrAt(60))-9)+'" text-anchor="end" fill="#dc2626">final '+(lr0*lrf).toFixed(4)+' = lr0 × lrf</text>';
+    html+='<circle cx="'+X(0)+'" cy="'+Y(0)+'" r="3" fill="#64748b"/>';
+    html+='<text x="'+(L+4)+'" y="'+(T+2)+'" style="font-size:10px">learning rate</text>';
+    svg.innerHTML=html;
+    $('lr0Val').textContent=lr0.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+    $('lrfVal').textContent=lrf.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+    $('lrfFinal').textContent=(lr0*lrf).toFixed(4);
+    $('warmVal').textContent=warm.toFixed(1);
+    $('cosVal').textContent=cos?'True (cosine)':'False (linear)';
+  }
+  $('lr0Range').addEventListener('input',e=>{lr0=+e.target.value;draw();});
+  $('lrfRange').addEventListener('input',e=>{lrf=+e.target.value;draw();});
+  $('warmRange').addEventListener('input',e=>{warm=+e.target.value;draw();});
+  $('cosChk').addEventListener('change',e=>{cos=e.target.checked;draw();});
+  $('lrReset').onclick=()=>{
+    lr0=.01;lrf=.01;warm=3;cos=false;
+    $('lr0Range').value=.01;$('lrfRange').value=.01;$('warmRange').value=3;$('cosChk').checked=false;
+    draw();
+  };
+  draw();
+})();
+
+/* =============================================================
+   §4 momentum toy
+============================================================= */
+(function(){
+  const cv=$('momCanvas'); if(!cv) return;
+  const ctx=cv.getContext('2d');
+  const f=x=>.00042*(x-280)*(x-280)+34+7*Math.sin(x*.045)+4*Math.sin(x*.11);
+  const df=x=>(f(x+1)-f(x-1))/2;
+  let x=30,v=0,running=false,frame=0,consec=0,trail=[];
+  const m=()=>+($('momRange').value);
+  function drawBg(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=2; ctx.beginPath();
+    for(let px=10;px<=550;px+=4){ const py=170-f(px)*.42;
+      px===10?ctx.moveTo(px,py):ctx.lineTo(px,py); }
+    ctx.stroke();
+    ctx.fillStyle='#64748b'; ctx.font='11px system-ui';
+    ctx.fillText('loss',14,18); ctx.fillText('→ weight value',470,164);
+  }
+  function drawBall(){
+    drawBg();
+    ctx.fillStyle='rgba(37,99,235,.35)';
+    trail.forEach((t,i)=>{ ctx.globalAlpha=.06*i/trail.length+.04;
+      ctx.beginPath();ctx.arc(t[0],170-t[1]*.42,3.5,0,7);ctx.fill(); });
+    ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.arc(x,170-f(x)*.42,6,0,7);
+    ctx.fillStyle='#dc2626'; ctx.fill();
+    ctx.fillStyle='#dc2626'; ctx.font='700 12px system-ui';
+    ctx.fillText('●',12,30);
+  }
+  function step(){
+    if(!running) return;
+    frame++;
+    const noise=2.5;
+    const g=df(x)+(Math.random()-.5)*noise;
+    v=m()*v+g;
+    x-=3*v;
+    if(x<8)x=8; if(x>552)x=552;
+    trail.push([x,f(x)]); if(trail.length>90) trail.shift();
+    drawBall();
+    if(Math.abs(x-280)<12&&Math.abs(v)<.6) consec++; else consec=0;
+    if(frame>340||consec>40){
+      running=false;
+      $('momCnt').textContent=consec>40?
+        'converged ✓ ('+frame+' steps)':
+        'stopped ('+frame+' steps)';
+      return;
+    }
+    $('momCnt').textContent='step '+frame;
+    requestAnimationFrame(step);
+  }
+  $('momRun').onclick=()=>{ if(running)return; running=true; frame=0;consec=0;
+    $('momCnt').textContent='step 0'; step(); };
+  $('momReset').onclick=()=>{ running=false; x=30;v=0;trail=[];frame=0;
+    $('momCnt').textContent=''; drawBall(); };
+  $('momRange').addEventListener('input',()=>{
+    $('momVal').textContent=(+ $('momRange').value).toFixed(3);
+  });
+  drawBall();
+})();
+
+/* =============================================================
+   §5 augmentation playground
+============================================================= */
+(function(){
+  const scene=$('lotScene'); if(!scene) return;
+
+  /* --- build the lot markup once --- */
+  function car(x,y,c){
+    return '<g><rect x="'+x+'" y="'+y+'" width="28" height="44" rx="6" fill="'+c+'"/>'+
+      '<rect x="'+(x+3)+'" y="'+(y+9)+'" width="22" height="8" fill="#dbeafe" opacity=".9"/>'+
+      '<rect x="'+(x+3)+'" y="'+(y+26)+'" width="22" height="9" fill="#000" opacity=".16"/></g>';
+  }
+  function lotMarkup(){
+    let s='<rect width="320" height="210" fill="#6b7280"/>';
+    s+='<line x1="6" y1="105" x2="314" y2="105" stroke="#e5e7eb" stroke-width="3" stroke-dasharray="16 14" opacity=".75"/>';
+    for(let i=0;i<6;i++){ const x=14+i*51,y=12,w=40,h=60;
+      s+='<path d="M'+x+' '+y+' h'+w+' M'+x+' '+y+' v'+h+' M'+(x+w)+' '+y+' v'+h+'" stroke="#f1f5f9" stroke-width="3" fill="none" opacity=".9"/>'; }
+    for(let i=0;i<6;i++){ const x=14+i*51,y=138,w=40,h=60;
+      s+='<path d="M'+x+' '+(y+h)+' h'+w+' M'+x+' '+(y+h)+' v-'+h+' M'+(x+w)+' '+(y+h)+' v-'+h+'" stroke="#f1f5f9" stroke-width="3" fill="none" opacity=".9"/>'; }
+    s+=car(14+0*51+6,20,'#ef4444');
+    s+=car(14+2*51+6,20,'#f59e0b');
+    s+=car(14+4*51+6,20,'#3b82f6');
+    s+=car(14+1*51+6,146,'#0d9488');
+    s+=car(14+3*51+6,146,'#64748b');
+    s+='<g transform="translate(150 95)"><rect width="42" height="20" rx="5" fill="#fbbf24"/>'+
+       '<rect x="10" y="3" width="8" height="14" fill="#dbeafe" opacity=".9"/>'+
+       '<rect x="26" y="3" width="8" height="14" fill="#dbeafe" opacity=".9"/></g>';
+    s+='<g class="cpg">'+car(14+1*51+6,20,'#22c55e')+car(14+5*51+6,146,'#22c55e')+'</g>';
+    return s;
+  }
+  scene.innerHTML=lotMarkup();
+  $('lotMix').innerHTML=lotMarkup();
+  document.querySelector('#lotSym').innerHTML=lotMarkup();
+
+  /* --- controls --- */
+  const A=[
+    ['hsv_h','range',0,.025,.001,0,'preset 0.015','random hue shift (fraction of 180°)'],
+    ['hsv_s','range',0,1,.05,0,'preset 0.7','random saturation shift'],
+    ['hsv_v','range',0,.5,.05,0,'preset 0.4','random brightness shift'],
+    ['degrees','range',0,15,1,0,'preset 0.0','random rotation ±degrees'],
+    ['translate','range',0,.25,.01,0,'preset 0.1','random shift, fraction of image'],
+    ['scale','range',0,.5,.05,0,'preset 0.5','random zoom (preview shows zoom-in end)'],
+    ['shear','range',0,10,.5,0,'preset 0.0','skew ±degrees'],
+    ['perspective','check',0,0,0,0,'preset 0.0','3D-tilt warp'],
+    ['flipud','check',0,0,0,0,'preset 0.0','vertical mirror'],
+    ['fliplr','check',0,0,0,0,'preset <b class="trap">0.5 ⚠</b>','horizontal mirror'],
+    ['mosaic','check',0,0,0,0,'preset <b class="trap">1.0 ⚠ (ON!)</b>','stitch 4 images into one'],
+    ['mixup','check',0,0,0,0,'preset 0.0','blend two images'],
+    ['cp','check',0,0,0,0,'copy_paste · preset 0.0','paste objects between images']
+  ];
+  const state={};
+  const box=$('augControls');
+  A.forEach(([k,type,min,max,st,def,preset,desc])=>{
+    state[k]=def;
+    const row=document.createElement('div'); row.className='augrow';
+    let ctrl;
+    if(type==='range'){
+      ctrl='<div><input type="range" id="a-'+k+'" min="'+min+'" max="'+max+'" step="'+st+'" value="'+def+'"></div>';
+    } else {
+      ctrl='<div style="text-align:center"><input type="checkbox" id="a-'+k+'"'+(def?' checked':'')+'></div>';
+    }
+    row.innerHTML='<code>'+k+'</code>'+ctrl+
+      '<span class="val" id="v-'+k+'">'+(type==='range'?def:(def?'ON':'off'))+'</span>'+
+      '<span class="pv-mini">'+desc+' · '+preset+' → ours <b>0</b></span>';
+    box.appendChild(row);
+    const el=row.querySelector('input');
+    el.addEventListener('input',()=>{
+      state[k]=el.type==='checkbox'?el.checked:+el.value;
+      updVal(k,el.type);
+      apply(); banner(null);
+    });
+  });
+  function updVal(k,type){
+    const el=$('v-'+k), src=$('a-'+k);
+    el.textContent=el.textContent;
+    el.textContent=src.type==='checkbox'?(src.checked?'ON':'off'):src.value;
+  }
+  function setControl(k,val){
+    const el=$('a-'+k);
+    if(el.type==='checkbox'){ el.checked=!!val; state[k]=!!val; }
+    else { el.value=val; state[k]=+val; }
+    $('v-'+k).textContent=el.type==='checkbox'?(el.checked?'ON':'off'):el.value;
+  }
+
+  const view=$('augView'), stage=$('augStage');
+  function apply(){
+    const t=[];
+    if(state.persp) t.push('perspective(600px) rotateX(7deg)');
+    if(state.translate>0) t.push('translate('+(state.translate*70).toFixed(1)+'px,'+(state.translate*70).toFixed(1)+'px)');
+    if(state.degrees>0) t.push('rotate('+state.degrees+'deg)');
+    if(state.scale>0) t.push('scale('+(1+state.scale).toFixed(2)+')');
+    if(state.shear>0) t.push('skewX('+(state.shear*1.2).toFixed(1)+'deg)');
+    if(state.fliplr) t.push('scaleX(-1)');
+    if(state.flipud) t.push('scaleY(-1)');
+    view.style.transform=t.join(' ');
+    view.style.filter='hue-rotate('+(state.hsv_h*180*10).toFixed(0)+'deg) '+
+      'saturate('+(1+state.hsv_s).toFixed(2)+') '+
+      'brightness('+(1+state.hsv_v*1.2).toFixed(2)+')';
+    stage.classList.toggle('mosaic',!!state.mosaic);
+    stage.classList.toggle('mixup',!!state.mixup);
+    scene.classList.toggle('cp',!!state.cp);
+  }
+  const bannerEl=$('augBanner');
+  function banner(mode){
+    if(mode==='preset'){ bannerEl.className='augBanner r';
+      bannerEl.textContent='⚠ These are the silent factory defaults — if we trained without forcing zeros, this would be our “baseline”. E4 would then measure nothing.';}
+    else if(mode==='e4'){ bannerEl.className='augBanner b';
+      bannerEl.textContent='E4 — the one declared change: HSV + geometric block (mosaic stays 0). This is what E4 trains on.';}
+    else { bannerEl.className='augBanner g';
+      bannerEl.textContent='E1/E2/E3 baseline — every augmentation forced to 0. E4 will measure the difference.';}
+  }
+  function allZero(){
+    A.forEach(([k])=>setControl(k, k==='cp'?false:0));
+    setControl('cp',false); apply(); banner(null);
+  }
+  $('btnBase').onclick=allZero;
+  $('btnPreset').onclick=()=>{
+    allZero();
+    setControl('hsv_h',.015); setControl('hsv_s',.7); setControl('hsv_v',.4);
+    setControl('translate',.1); setControl('scale',.5);
+    setControl('fliplr',true); setControl('mosaic',true);
+    apply(); banner('preset');
+  };
+  $('btnE4').onclick=()=>{
+    allZero();
+    setControl('hsv_h',.015); setControl('hsv_s',.7); setControl('hsv_v',.4);
+    setControl('degrees',10); setControl('translate',.1); setControl('scale',.5);
+    setControl('fliplr',true);
+    apply(); banner('e4');
+  };
+  apply();
+})();
+
+/* =============================================================
+   §6 seed demo
+============================================================= */
+(function(){
+  const fa=$('framesA'); if(!fa) return;
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;};}
+  function order(seed){
+    const n=12,idx=[...Array(n).keys()],rng=mulberry32(seed||1);
+    for(let i=n-1;i>0;i--){ const j=Math.floor(rng()*(i+1));
+      [idx[i],idx[j]]=[idx[j],idx[i]]; }
+    return idx;
+  }
+  function render(el,seed){
+    el.innerHTML='';
+    order(seed).forEach(i=>{
+      const d=document.createElement('div');
+      d.className='fcard';
+      d.style.background='hsl('+(i*30)+' 62% 52%)';
+      d.textContent='F'+String(i+1).padStart(2,'0');
+      el.appendChild(d);
+    });
+  }
+  function upd(){
+    const a=+$('seedA').value||0, b=+$('seedB').value||0;
+    render(fa,a); render($('framesB'),b);
+    const same=order(a).every((v,i)=>v===order(b)[i]);
+    const n=$('seedNote');
+    n.className='seednote '+(same?'same':'diff');
+    n.textContent=same?
+      'identical seed → identical order → identical batches → the same run, twice ✓':
+      'different seed → different order (same images, same content) — this is why the seed is written down';
+  }
+  $('seedA').addEventListener('input',upd);
+  $('seedB').addEventListener('input',upd);
+  upd();
+})();
+
+/* =============================================================
+   §7 winner toggle / matrix / args check
+============================================================= */
+(function(){
+  const ws=$('winSeg');
+  ws.addEventListener('click',(e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...ws.children].forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    const two=b.dataset.w==='2';
+    $('winFlow2').classList.toggle('hidden',!two);
+    $('winFlow3').classList.toggle('hidden',two);
+    $('winNote2').classList.toggle('show',two);
+    $('winNote3').classList.toggle('show',!two);
+  });
+  const co=$('matrixCallout');
+  document.querySelectorAll('#ematrix tr.ex').forEach(tr=>{
+    tr.addEventListener('click',()=>{
+      document.querySelectorAll('#ematrix tr.ex').forEach(x=>x.classList.remove('sel'));
+      tr.classList.add('sel');
+      co.textContent=tr.dataset.x; co.classList.add('show');
+    });
+  });
+  $('argsCheck').onclick=()=>{
+    const lines=[...document.querySelectorAll('#argsPre .augline')];
+    lines.forEach((l,i)=>setTimeout(()=>l.classList.add('checked'),i*90));
+    setTimeout(()=>{ $('argsVerdict').textContent='12/12 zeros ✓ — C5 proof complete';
+      $('argsVerdict').style.color='#166534'; },lines.length*90+150);
+  };
+})();
+</script>
+</body>
+</html>
