@@ -53,15 +53,22 @@ All training runs execute on Colab (team decision, 9 Dec 2026) — one environme
 every comparison is same-machine by construction; record `colab-T4` as each run's
 environment label.
 
-1. **Drive prep (done once).** `dataset/new (jun wei)/images.zip` (4,374 frames) is on
-   the team Shared Drive; `labels_and_yaml.zip` (labels + `dataset.yaml` + the count
-   proof) is built and placed beside it by `python3 scripts/make_labels_zip.py`.
+Division of labor (team convention, 9 Dec): the **Shared Drive holds only what git
+can't** — `images.zip` (4,374 frames, in `dataset/new (jun wei)/`) and the training
+outputs under `runs/`. Everything small — labels, `dataset.yaml`, the ETL reports —
+is tracked in this repo and travels with it.
+
+1. **One-time per teammate:** create a classic GitHub PAT with `repo` scope (you're a
+   collaborator) and add it in Colab as a secret named `GITHUB_TOKEN` (sidebar key
+   icon → Add new secret → grant this notebook access). The notebook reads it through
+   Colab's secrets manager — it is never stored in the notebook or the repo.
 2. **Open the working notebook** — `notebooks/train_colab.ipynb` via Colab's GitHub
    tab (authorize with your collaborator account) or the VS Code Colab extension.
    Runtime → **T4 GPU**.
-3. **Run top to bottom.** Setup unzips both halves into `/content/dataset_final/` and
-   hard-fails if the counts aren't 2,528 / 551 / 1,295 — nobody can train a wrong
-   tree by accident.
+3. **Run top to bottom.** Setup unzips the Drive's `images.zip`, shallow-clones the
+   repo for the labels/`dataset.yaml` half (the clone — and the token inside its
+   `.git/config` — is deleted right after the copy), then hard-fails if the counts
+   aren't 2,528 / 551 / 1,295 — nobody can train a wrong tree by accident.
 4. **Smoke first** — `RUN = "smoke"` (2 epochs, scratch name, never reported) to shake
    out mount/VRAM issues. Then `RUN = "e1"`, then `"e2"` — same person, one sitting.
 5. **Evidence back to the repo.** After each real run, copy `args.yaml`,
