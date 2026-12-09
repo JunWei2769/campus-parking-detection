@@ -54,27 +54,25 @@ every comparison is same-machine by construction; record `colab-T4` as each run'
 environment label.
 
 Division of labor (team convention, 9 Dec): the **Shared Drive holds only what git
-can't** — `images.zip` (4,374 frames, in `dataset/new (jun wei)/`) and the training
-outputs under `runs/`. Everything small — labels, `dataset.yaml`, the ETL reports —
-is tracked in this repo and travels with it.
+can't** — `images.zip` (4,374 frames, in `dataset/new (jun wei)/`). Everything small —
+labels, `dataset.yaml`, the ETL reports — is tracked in this repo and travels with it.
 
-1. **One-time per teammate:** create a classic GitHub PAT with `repo` scope (you're a
-   collaborator) and add it in Colab as a secret named `GITHUB_TOKEN` (sidebar key
-   icon → Add new secret → grant this notebook access). The notebook reads it through
-   Colab's secrets manager — it is never stored in the notebook or the repo.
-2. **Open the working notebook** — `notebooks/train_colab.ipynb` via Colab's GitHub
+1. **Open the working notebook** — `notebooks/train_colab.ipynb` via Colab's GitHub
    tab (authorize with your collaborator account) or the VS Code Colab extension.
    Runtime → **T4 GPU**.
-3. **Run top to bottom.** Setup unzips the Drive's `images.zip`, shallow-clones the
-   repo for the labels/`dataset.yaml` half (the clone — and the token inside its
-   `.git/config` — is deleted right after the copy), then hard-fails if the counts
-   aren't 2,528 / 551 / 1,295 — nobody can train a wrong tree by accident.
-4. **Smoke first** — `RUN = "smoke"` (2 epochs, scratch name, never reported) to shake
-   out mount/VRAM issues. Then `RUN = "e1"`, then `"e2"` — same person, one sitting.
-5. **Evidence back to the repo.** After each real run, copy `args.yaml`,
-   `results.csv` and the curve plot from the Drive's `runs/<name>/` into
-   `docs/results/<name>/` and commit with the environment label. Weights live only
-   on the Drive.
+2. **Place the data manually (the notebook mounts and fetches nothing).** Download
+   `images.zip` from the Shared Drive and `repo.zip` (GitHub → Code → Download ZIP —
+   it carries the labels/`dataset.yaml` half), then upload both to `/content/` via
+   Colab's Files panel. The setup cells unpack them into `/content/dataset_final/`
+   and hard-fail if the counts aren't 2,528 / 551 / 1,295 — nobody can train a wrong
+   tree by accident.
+3. **Smoke first** — `RUN = "smoke"` (2 epochs, scratch name, never reported) to shake
+   out environment/VRAM issues. Then `RUN = "e1"`, then `"e2"` — same person, one
+   sitting.
+4. **Artifacts are VM-local and ephemeral.** After each real run, download
+   `args.yaml`, `results.csv`, the curve plot (and `weights/best.pt` if a later step
+   needs it) via the Files panel before the session ends; put the three small files
+   into `docs/results/<name>/` and commit with the environment label.
 
 The C4 protocol values live in the notebook's config cell — every run is that cell
 plus exactly one declared change; `docs/c4_protocol_interactive.html` explains each
