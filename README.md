@@ -8,6 +8,7 @@ parking datasets (CNR-EXT + ACPDS) with classes `free_slot` / `occupied_slot`.
 | path | what lives there |
 |---|---|
 | `scripts/` | ETL and (later) training code |
+| `notebooks/` | Colab working notebook — setup, verified dataset, C4 config, training (E1–E5) |
 | `docs/` | project plan, pre-coding review, ETL walkthrough slides, interactive C4 protocol explainer (`c4_protocol_interactive.html`) |
 | `dataset/` | raw frames in source folders (`acpds/`, `cnr_ext/`) + label sources (`metadata/`) — **not in git**, see below |
 | `dataset_final/` | ETL output: labels, manifest, drop log, report, QA overlays tracked; `images/` is rebuilt by the ETL |
@@ -46,7 +47,34 @@ python3 scripts/build_dataset.py             # full build + QA overlays
 The script is deterministic and **hard-fails** if any count deviates from the verified
 values — see `dataset_final/etl_report.txt` for the run record.
 
+## Run the experiments (E1–E5) on Google Colab
+
+All training runs execute on Colab (team decision, 9 Dec 2026) — one environment, so
+every comparison is same-machine by construction; record `colab-T4` as each run's
+environment label.
+
+1. **Drive prep (done once).** `dataset/new (jun wei)/images.zip` (4,374 frames) is on
+   the team Shared Drive; `labels_and_yaml.zip` (labels + `dataset.yaml` + the count
+   proof) is built and placed beside it by `python3 scripts/make_labels_zip.py`.
+2. **Open the working notebook** — `notebooks/train_colab.ipynb` via Colab's GitHub
+   tab (authorize with your collaborator account) or the VS Code Colab extension.
+   Runtime → **T4 GPU**.
+3. **Run top to bottom.** Setup unzips both halves into `/content/dataset_final/` and
+   hard-fails if the counts aren't 2,528 / 551 / 1,295 — nobody can train a wrong
+   tree by accident.
+4. **Smoke first** — `RUN = "smoke"` (2 epochs, scratch name, never reported) to shake
+   out mount/VRAM issues. Then `RUN = "e1"`, then `"e2"` — same person, one sitting.
+5. **Evidence back to the repo.** After each real run, copy `args.yaml`,
+   `results.csv` and the curve plot from the Drive's `runs/<name>/` into
+   `docs/results/<name>/` and commit with the environment label. Weights live only
+   on the Drive.
+
+The C4 protocol values live in the notebook's config cell — every run is that cell
+plus exactly one declared change; `docs/c4_protocol_interactive.html` explains each
+knob and the team decisions behind it.
+
 ## Status
 
-Pre-coding checklist: `docs/pre_coding_changes.md`.
-Next: QA sign-off (C9) → protocol lock (C4) → E1, the first fine-tuning run.
+Pre-coding checklist: `docs/pre_coding_changes.md` · protocol: **locked** (C4 —
+decisions recorded 2 + 9 Dec 2026, see `docs/c4_protocol_interactive.html`).
+Next: smoke → **E1**, the first fine-tuning run, on Colab.

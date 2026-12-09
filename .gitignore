@@ -31,3 +31,6 @@ runs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------- OpenChamber (agent) local screenshots ----------
+.openchamber/
