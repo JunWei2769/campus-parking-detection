@@ -1,0 +1,19 @@
+CLAHE dataset build — generated 2026-12-11 19:32
+command: python3 scripts/preprocess_clahe.py
+
+source : dataset_final/
+output : dataset_final_clahe/
+
+CLAHE      : clipLimit=2.0, tileGridSize=8x8, LAB L-channel
+JPEG output: quality=90
+labels     : copied byte-for-byte (not re-derived)
+
+split   images  labels  labels identical
+train    2,528   2,528  True
+val        551     551  True
+test     1,295   1,295  True
+
+images written: 4,374
+dataset_final/ was not modified.
+images/ and labels/ inside dataset_final_clahe/ are gitignored; dataset.yaml and
+this report are tracked. Rebuild with: python3 scripts/preprocess_clahe.py --force

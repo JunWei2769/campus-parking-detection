@@ -88,9 +88,13 @@ precision/recall, confusion matrix, vacant-count MAE) valid, and requires no man
 dataset_final/
   images/{train,val,test}     # jpg files
   labels/{train,val,test}     # txt files
-  clahe/{images,labels}/...    # CLAHE-preprocessed copy (Phase 3)
   dataset.yaml                  # nc: 2, names: [free_slot, occupied_slot]
   source_manifest.csv           # frame -> source, date, camera, weather
+
+dataset_final_clahe/            # derived by scripts/preprocess_clahe.py (Phase 3)
+  images/{train,val,test}     # CLAHE-enhanced copies
+  labels/{train,val,test}     # byte-identical to dataset_final/labels
+  dataset.yaml                  # same splits/classes as dataset_final
 ```
 
 6. **Distribution stats** (report §4 requires them): frames per split, boxes per class per source,
@@ -128,13 +132,14 @@ look correct to two separate members.
 | E5 | winner | CLAHE-enhanced | HSV + geometric | does the combination beat each alone? |
 
 - **CLAHE (E3/E5):** OpenCV, `clipLimit=2.0`, `tileGridSize=(8,8)` on the LAB L-channel, applied
-  **offline to train + val + test identically** (enhancement, not augmentation). Save before/after
-  sample pairs — report figures.
+  **offline to train + val + test identically** (enhancement, not augmentation). Build the derived
+  tree with `python3 scripts/preprocess_clahe.py`; the same script writes the before/after evidence
+  pack to `docs/preprocessing/` (pairs, montage, letterbox, augmentation grid, stats CSV, config).
 - **E4/E5 augmentation:** `hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, degrees=10, translate=0.1, scale=0.5,
   fliplr=0.5`; keep `mosaic=0` so only the declared techniques are tested.
 - One variable per experiment; everything else identical to the winning baseline.
 
-**Done when:** five complete results tables (val metrics) + saved figures of preprocessed samples.
+**Done when:** five complete results tables (val metrics) + the `docs/preprocessing/` evidence pack.
 
 ### Phase 4 — Final evaluation & error analysis  `Week 5 · Owner: Evaluation member`
 

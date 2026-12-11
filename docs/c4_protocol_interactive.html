@@ -568,26 +568,31 @@
     <div class="khead"><span class="kname">data</span>
       <span class="tag amb">🟡 recorded</span></div>
     <div class="pv">
-      <span class="box">yaml paths + <b>nc</b> + <b>names</b> from our frozen dataset tree</span>
+      <span class="box">yaml paths + <b>nc</b> + <b>names</b> from our frozen dataset trees</span>
       <span class="arrow">→</span>
-      <span class="box ours"><b>dataset_final/dataset.yaml</b></span>
+      <span class="box ours"><b>dataset_final/dataset.yaml</b> (E1/E2/E4)<br>
+      <b>dataset_final_clahe/dataset.yaml</b> (E3/E5)</span>
     </div>
-    <div class="decided">✅ <b>Confirmed (9 Dec 2026): as planned —
-      <code class="inline">dataset_final/dataset.yaml</code>.</b></div>
+    <div class="decided">✅ <b>Confirmed (9 Dec 2026): the original tree for E1/E2/E4; the
+      CLAHE copy for E3/E5 — labels identical, built by
+      <code class="inline">scripts/preprocess_clahe.py</code>.</b></div>
     <p class="plain">The little file YOLO reads to find everything: where the images live,
     where the labels live, how many classes there are, and what they're called.</p>
     <div class="widget">
-      <div class="wlabel">dataset.yaml — the only dataset training may look at</div>
-<pre>path: dataset_final
+      <div class="wlabel">the two dataset yamls — same labels, different pixels</div>
+<pre>path: .                       <span style="color:#94a3b8"># dataset_final/</span>
 train: images/train   <span style="color:#94a3b8"># 2,528 frames</span>
 val:   images/val     <span style="color:#4ade80"># 551 frames  ← the val key (decided, see below)</span>
 test:  images/test    <span style="color:#94a3b8"># 1,295 frames — touched once, at the end</span>
 nc: 2
-names: [free_slot, occupied_slot]</pre>
+names: [free_slot, occupied_slot]
+
+<span style="color:#94a3b8"># dataset_final_clahe/dataset.yaml is the same file, with the same
+# labels and splits, but images/ are CLAHE-enhanced copies.</span></pre>
     </div>
-    <p class="why"><b>Why it must be explicit:</b> it points training at the frozen
-    <code class="inline">dataset_final/</code> tree — any other yaml is a different dataset.
-    The 3-way split was re-verified on 2 Dec: 551 val frames / 20,271 boxes.</p>
+    <p class="why"><b>Why it must be explicit:</b> it points training at a frozen tree.
+    E3/E5 are the <i>only</i> runs allowed to read the CLAHE copy — that is their one
+    declared change. The 3-way split was re-verified on 2 Dec: 551 val frames / 20,271 boxes.</p>
   </article>
 
   <!-- val key -->
@@ -1227,7 +1232,8 @@ names: [free_slot, occupied_slot]</pre>
       <span class="tag red">🔴 the checklist</span></div>
     <p class="plain">Every switch, every run — “one declared change” in numbers. Only
     <b>seven</b> values are ever non-zero; the rest stay 0 everywhere and are locked so
-    they stay 0. (E3 and E5 differ in the <i>images</i> they read — CLAHE copies — not in
+    they stay 0. (E3 and E5 differ in the <i>images</i> they read — the
+    <code class="inline">dataset_final_clahe/</code> copies — not in
     any switch below. Cross-check §7's one-variable matrix.)</p>
     <div class="widget">
       <div class="tblwrap">

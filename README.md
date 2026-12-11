@@ -47,6 +47,17 @@ python3 scripts/build_dataset.py             # full build + QA overlays
 The script is deterministic and **hard-fails** if any count deviates from the verified
 values — see `dataset_final/etl_report.txt` for the run record.
 
+## Build the CLAHE copy (Phase 3)
+
+E3/E5 read the derived `dataset_final_clahe/` tree (same labels, CLAHE-enhanced pixels).
+The same script also writes the committed before/after evidence pack in
+`docs/preprocessing/`:
+
+```bash
+python3 scripts/preprocess_clahe.py --dry-run   # verify counts + print the sample plan
+python3 scripts/preprocess_clahe.py             # build the tree + evidence pack
+```
+
 ## Run the experiments (E1–E5)
 
 The notebooks are **pure repo-relative code** — they work wherever the repo lives:
@@ -69,7 +80,7 @@ table records its label (e.g. `colab-T4`, `local-RTX4050`).
    `WINNER` in `00_config` and the e3–e5 notebooks (one-line edit each) and
    committing — that edit is the Phase-3 decision.
 5. **Phase 3:** `e3_clahe`, `e4_aug`, `e5_clahe_aug` (e3/e5 need
-   `dataset_final_clahe/` — built by the Phase-3 script).
+   `dataset_final_clahe/` — built by `python3 scripts/preprocess_clahe.py`).
 6. **`results_all`** runs the single test pass on the declared runs, audits protocol
    identity across the runs' `args.yaml`, prints the overall table (and FPS if a mAP
    tie needs it).
