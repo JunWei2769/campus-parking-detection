@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image preprocessing — before vs after</title>
+<style>
+:root{--ink:#1e293b;--muted:#64748b;--bg:#eef2f7;--card:#fff;--line:#dbe3ee;
+--green:#16a34a;--greenbg:#f0fdf4;--greenln:#bbf7d0;--red:#dc2626;--redbg:#fef2f2;--redln:#fecaca;
+--blue:#2563eb;--bluebg:#eff6ff;--blueln:#bfdbfe;--amber:#d97706;--amberbg:#fffbeb;--amberln:#fde68a;
+--slate:#f8fafc;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+.nav{position:sticky;top:0;z-index:10;background:rgba(238,242,247,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:12px;height:52px}
+.nav .brand{font-weight:800;font-size:14px;white-space:nowrap}
+.nav .links{display:flex;gap:2px;overflow-x:auto}
+.nav .links::-webkit-scrollbar{display:none}
+.nav a{color:var(--muted);font-size:12.5px;font-weight:700;padding:5px 9px;border-radius:8px;white-space:nowrap}
+.nav a:hover{color:var(--ink);background:#e2e8f0}
+.hero{padding:40px 0 8px}
+.kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.09em;font-size:11.5px;font-weight:800;margin-bottom:8px}
+h1{margin:0 0 12px;font-size:34px;line-height:1.15;max-width:760px}
+.lead{max-width:760px;color:#334155;margin:0 0 16px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chip{background:#e2e8f0;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;color:#334155}
+.chip.g{background:#dcfce7;color:#166534}.chip.b{background:#dbeafe;color:#1e40af}.chip.a{background:#fef3c7;color:#92400e}
+.chip.mono{font-family:var(--mono);font-weight:600}
+.note{background:var(--amberbg);border:1px solid var(--amberln);border-radius:12px;padding:12px 16px;margin:16px 0}
+.note.green{background:var(--greenbg);border-color:var(--greenln)}.note.blue{background:var(--bluebg);border-color:var(--blueln)}
+.note b.t{display:block;margin-bottom:3px}
+section{padding:34px 0 8px;scroll-margin-top:66px}
+.sechead{margin-bottom:16px}.sechead h2{margin:0 0 6px;font-size:24px}.sechead p{margin:0;color:#475569;max-width:820px}
+h3{font-size:16px;margin:0}
+.card{background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.card p{margin:8px 0 0;color:#334155}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.grid3{grid-template-columns:1fr}}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:14px 0}
+.fbox{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;flex:1;min-width:140px;text-align:center}
+.fbox h4{margin:0 0 3px;font-size:13px}.fbox p{margin:0;font-size:12px;color:#475569}
+.fbox.tint{border-color:var(--blueln);background:var(--bluebg)}.fbox.good{border-color:var(--greenln);background:var(--greenbg)}
+.arr{align-self:center;padding:0 8px;color:var(--muted);font-size:19px;font-weight:800}
+.shot{background:var(--card);border-radius:14px;padding:16px;margin:18px 0;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.shot img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+.shot figcaption{padding-top:11px}
+.fighead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fighead h3{font-size:17px}
+.tag{border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;background:#e2e8f0;color:#475569}
+.tag.ok{background:var(--greenbg);color:#166534;border:1px solid var(--greenln)}
+.tag.warn{background:var(--amberbg);color:#92400e;border:1px solid var(--amberln)}
+.file{font-size:12px;color:var(--muted);margin:6px 0 0;word-break:break-all}.file code{font-family:var(--mono)}
+.metrics{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.metric{display:inline-flex;align-items:baseline;gap:6px;background:var(--slate);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:12.5px}
+.metric .mv{font-family:var(--mono);font-weight:700;color:var(--ink)}
+.metric .ml{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+.delta{font-family:var(--mono);font-weight:700;color:#475569}.delta.up{color:var(--green)}.delta.down{color:var(--amber)}
+.small{font-size:12px;color:var(--muted);margin:9px 0 0}
+.tblwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:14px 0}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--slate);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--mono);white-space:nowrap}
+code.inline{background:#eef2f7;border-radius:5px;padding:1px 6px;font-size:12.5px;color:#334155}
+pre{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px 16px;overflow-x:auto;font:12.5px/1.6 var(--mono);margin:10px 0}
+pre code{font-family:var(--mono)}
+.footer{padding:30px 0 50px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:20px}
+.kv{display:grid;grid-template-columns:190px 1fr;gap:6px 14px;font-size:13px;margin:0}
+@media(max-width:620px){.kv{grid-template-columns:1fr}.nav .brand{display:none}h1{font-size:28px}}
+.kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;font-family:var(--mono);word-break:break-all}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <span class="brand">Campus Parking Detection</span>
+  <div class="links">
+    <a href="#overview">Overview</a><a href="#clahe">CLAHE</a><a href="#letterbox">Letterbox</a>
+    <a href="#augmentation">Augmentation</a><a href="#numbers">Numbers</a><a href="#reproduce">Reproduce</a>
+  </div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">E3/E5 · preprocessing evidence · generated 2026-12-11T19:58:44</div>
+  <h1>Image preprocessing — before vs after</h1>
+  <p class="lead">What CLAHE, letterbox and the declared augmentation do to the frames, with the
+  exact parameters and the numbers behind the pictures. Every comparison uses the same frame,
+  the same crop and the unchanged labels.</p>
+  <div class="chips">
+    <span class="chip mono">2,528 / 551 / 1,295 frames</span>
+    <span class="chip g">CLAHE · clip 2.0 · 8×8 · LAB L</span>
+    <span class="chip b">Letterbox · 960 · pad 114</span>
+    <span class="chip a">E4/E5 · HSV + geometric</span>
+    <span class="chip mono">seed 0</span>
+  </div>
+  <div class="note green"><b class="t">Short version</b> CLAHE is deterministic offline enhancement
+  for E3/E5; letterbox/normalise is the deterministic input pipeline for every run; augmentation is
+  the stochastic E4/E5 change. The labels are identical in every case — only pixels change.</div>
+</div></header>
+
+<main class="wrap">
+<section id="overview">
+  <div class="sechead"><h2>1 · The pipeline</h2>
+  <p>Three different kinds of operation, so three different kinds of evidence. CLAHE and letterbox
+  are deterministic and can be shown as direct before/after pairs; augmentation is sampled every
+  epoch, so the page shows a fixed-seed illustration instead.</p></div>
+  <div class="flow">
+    <div class="fbox"><h4>Raw frame</h4><p>dataset_final/</p></div><div class="arr">→</div>
+    <div class="fbox tint"><h4>CLAHE</h4><p>E3/E5 only · offline</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Letterbox</h4><p>960×960 · pad 114</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Normalise</h4><p>BGR→RGB · /255</p></div><div class="arr">→</div>
+    <div class="fbox good"><h4>Model</h4><p>YOLOv8s / YOLO11s</p></div>
+  </div>
+  <div class="grid3">
+    <div class="card"><h3>CLAHE — deterministic</h3><p>Offline enhancement on the LAB L channel.
+    Same input, same output; applied to train, val and test. E3 and E5 read the CLAHE copy;
+    E1/E2/E4 read the original.</p></div>
+    <div class="card"><h3>Letterbox — deterministic</h3><p>Resize the long side to 960, pad the
+    short side with grey 114, centre. Boxes are remapped; normalized YOLO labels are unchanged.</p></div>
+    <div class="card"><h3>Augmentation — stochastic</h3><p>HSV, rotation, translation, scale and
+    horizontal flip, sampled every epoch. The grid is a fixed-seed illustration, not a single
+    before/after pair.</p></div>
+  </div>
+  <div class="note blue"><b class="t">Why the comparison is valid</b> The CLAHE parameters were
+  locked before any E3/E5 result. The sample frames are illustrative — not used to tune anything.
+  The CLAHE copy has byte-identical labels, so only pixels differ.</div>
+</section>
+
+<section id="clahe">
+  <div class="sechead"><h2>2 · CLAHE — before vs after</h2>
+  <p>OpenCV CLAHE on the LAB L channel: <code class="inline">clipLimit=2.0</code>,
+  <code class="inline">tileGridSize=8×8</code>. Applied offline to every image in train, val and
+  test. The histogram spreads local contrast; the boxes stay exactly where they were.</p></div>
+  <figure class="shot">
+    <img src="clahe/montage.jpg" alt="CLAHE before/after montage" loading="lazy">
+    <figcaption><div class="fighead"><h3>Representative test frames</h3><span class="tag">montage</span></div>
+    <p>Rows: CNR-EXT sunny, overcast, rainy; ACPDS GoPro. Columns: original and
+    CLAHE. The transform is identical in every row.</p>
+    <p class="small">The four frames are from the test split for illustration only. The parameters
+    were fixed before any E3/E5 result, so this is not test-set tuning.</p></figcaption>
+  </figure>
+  
+<figure class="shot" id="clahe-cnr_test_sunny">
+  <img src="clahe/cnr_test_sunny_comparison.jpg" alt="CLAHE before/after — CNR-EXT · SUNNY · test · camera 4" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · SUNNY · test · camera 4</h3>
+      <span class="tag">test</span>
+      <span class="tag">37 boxes</span></div>
+    <p class="file"><code>0000006_SUNNY_2016-01-16_camera4_2016-01-16_1437.jpg</code></p>
+    <p>A mostly empty sunny frame. The histogram shows the L distribution spreading; the zoom checks the same bay geometry before and after.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">116.6 → 125.9</span><span class="ml">L mean</span><span class="delta">+9.2</span></span>
+      <span class="metric"><span class="mv">29.1 → 44.4</span><span class="ml">L std</span><span class="delta up">+15.3</span></span>
+      <span class="metric"><span class="mv">6.8 → 7.4</span><span class="ml">entropy</span><span class="delta up">+0.7</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-cnr_test_overcast">
+  <img src="clahe/cnr_test_overcast_comparison.jpg" alt="CLAHE before/after — CNR-EXT · OVERCAST · test · camera 2" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · OVERCAST · test · camera 2</h3>
+      <span class="tag">test</span>
+      <span class="tag">9 boxes</span></div>
+    <p class="file"><code>0000008_OVERCAST_2015-11-25_camera2_2015-11-25_1314.jpg</code></p>
+    <p>Overcast light flattens the tarmac/car separation. CLAHE lifts that local contrast without moving a single box.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">112.5 → 120.7</span><span class="ml">L mean</span><span class="delta">+8.3</span></span>
+      <span class="metric"><span class="mv">41.7 → 48.7</span><span class="ml">L std</span><span class="delta up">+7.0</span></span>
+      <span class="metric"><span class="mv">6.8 → 7.4</span><span class="ml">entropy</span><span class="delta up">+0.6</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-cnr_test_rainy">
+  <img src="clahe/cnr_test_rainy_comparison.jpg" alt="CLAHE before/after — CNR-EXT · RAINY · test · camera 9" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · RAINY · test · camera 9</h3>
+      <span class="tag">test</span>
+      <span class="tag">28 boxes</span></div>
+    <p class="file"><code>0000021_RAINY_2016-02-12_camera9_2016-02-12_1042.jpg</code></p>
+    <p>Rain and wet tarmac reduce local contrast. The after panel makes bay markings and car edges easier to see; the L mean can fall while the spread rises — that is expected.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">124.8 → 121.7</span><span class="ml">L mean</span><span class="delta">-3.1</span></span>
+      <span class="metric"><span class="mv">38.5 → 50.2</span><span class="ml">L std</span><span class="delta up">+11.7</span></span>
+      <span class="metric"><span class="mv">6.8 → 7.5</span><span class="ml">entropy</span><span class="delta up">+0.7</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-acpds_test">
+  <img src="clahe/acpds_test_comparison.jpg" alt="CLAHE before/after — ACPDS · GoPro · test" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>ACPDS · GoPro · test</h3>
+      <span class="tag">test</span>
+      <span class="tag">98 boxes</span></div>
+    <p class="file"><code>GOPR6536.jpg</code></p>
+    <p>A 4000×3000 GoPro frame with 98 boxes. The same tiles are applied at a very different scale; the crop is a central slot, not a cherry-picked edge.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">127.9 → 131.5</span><span class="ml">L mean</span><span class="delta">+3.6</span></span>
+      <span class="metric"><span class="mv">50.1 → 57.9</span><span class="ml">L std</span><span class="delta up">+7.8</span></span>
+      <span class="metric"><span class="mv">7.6 → 7.8</span><span class="ml">entropy</span><span class="delta up">+0.2</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-cnr_train_rainy">
+  <img src="clahe/cnr_train_rainy_comparison.jpg" alt="CLAHE before/after — CNR-EXT · RAINY · train · camera 1" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · RAINY · train · camera 1</h3>
+      <span class="tag">train</span>
+      <span class="tag">35 boxes</span></div>
+    <p class="file"><code>0000012_RAINY_2016-01-08_camera1_2016-01-08_1019.jpg</code></p>
+    <p>A train-split sample. The same transform is applied to train, val and test, so the model never sees a different preprocessing distribution by split.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">101.2 → 114.5</span><span class="ml">L mean</span><span class="delta">+13.2</span></span>
+      <span class="metric"><span class="mv">38.0 → 46.7</span><span class="ml">L std</span><span class="delta up">+8.7</span></span>
+      <span class="metric"><span class="mv">6.9 → 7.4</span><span class="ml">entropy</span><span class="delta up">+0.5</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-cnr_val_sunny">
+  <img src="clahe/cnr_val_sunny_comparison.jpg" alt="CLAHE before/after — CNR-EXT · SUNNY · val · camera 6" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · SUNNY · val · camera 6</h3>
+      <span class="tag">val</span>
+      <span class="tag">44 boxes</span></div>
+    <p class="file"><code>0000019_SUNNY_2016-01-13_camera6_2016-01-13_1050.jpg</code></p>
+    <p>A val-split sample. The L distribution spreads the most here, which is a useful reminder that the effect depends on the frame, not just the weather label.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">124.0 → 124.4</span><span class="ml">L mean</span><span class="delta">+0.4</span></span>
+      <span class="metric"><span class="mv">40.0 → 56.5</span><span class="ml">L std</span><span class="delta up">+16.4</span></span>
+      <span class="metric"><span class="mv">7.1 → 7.7</span><span class="ml">entropy</span><span class="delta up">+0.6</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="clahe-acpds_train">
+  <img src="clahe/acpds_train_comparison.jpg" alt="CLAHE before/after — ACPDS · GoPro · train" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>ACPDS · GoPro · train</h3>
+      <span class="tag">train</span>
+      <span class="tag">15 boxes</span></div>
+    <p class="file"><code>GOPR0024.jpg</code></p>
+    <p>A dusk/low-light GoPro frame. This is the largest mean lift in the set (85.6 → 108.4), useful for the lighting discussion.</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">85.6 → 108.4</span><span class="ml">L mean</span><span class="delta">+22.8</span></span>
+      <span class="metric"><span class="mv">53.5 → 63.9</span><span class="ml">L std</span><span class="delta up">+10.4</span></span>
+      <span class="metric"><span class="mv">7.5 → 7.8</span><span class="ml">entropy</span><span class="delta up">+0.3</span></span>
+    </div>
+    <p class="small">Panels: original · CLAHE · zoom (same crop) · L-channel histogram.
+    The yellow rectangle marks the zoom region; the boxes are the unchanged labels.</p>
+  </figcaption>
+</figure>
+  <div class="note"><b class="t">How to read the histogram</b> The lower-right panel is the LAB
+  L-channel histogram. CLAHE flattens/extends the local distribution, so the curve usually widens
+  (higher L std and entropy). A lower mean is possible: the operation redistributes contrast, it
+  does not simply brighten the frame.</div>
+</section>
+
+<section id="letterbox">
+  <div class="sechead"><h2>3 · Letterbox — before vs after</h2>
+  <p>YOLO needs a fixed-size tensor. The long side is resized to 960, the short side is padded
+  symmetrically with grey <code class="inline">114</code>, and the result is 960×960. Boxes are
+  remapped to the new geometry; the normalized labels are unchanged.</p></div>
+  
+<figure class="shot" id="lb-cnr_test_sunny">
+  <img src="letterbox/cnr_test_sunny_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · SUNNY · test · camera 4" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · SUNNY · test · camera 4</h3>
+      <span class="tag">scale 0.960</span></div>
+    <p class="file"><code>0000006_SUNNY_2016-01-16_camera4_2016-01-16_1437.jpg</code></p>
+    <p>Original <b>1000×750</b> → resized to
+    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
+    Padding: x=0px, y=240px (total, split evenly).</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
+      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
+      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
+    </div>
+    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
+    coordinates do not change.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="lb-cnr_test_overcast">
+  <img src="letterbox/cnr_test_overcast_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · OVERCAST · test · camera 2" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · OVERCAST · test · camera 2</h3>
+      <span class="tag">scale 0.960</span></div>
+    <p class="file"><code>0000008_OVERCAST_2015-11-25_camera2_2015-11-25_1314.jpg</code></p>
+    <p>Original <b>1000×750</b> → resized to
+    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
+    Padding: x=0px, y=240px (total, split evenly).</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
+      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
+      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
+    </div>
+    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
+    coordinates do not change.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="lb-cnr_test_rainy">
+  <img src="letterbox/cnr_test_rainy_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · RAINY · test · camera 9" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>CNR-EXT · RAINY · test · camera 9</h3>
+      <span class="tag">scale 0.960</span></div>
+    <p class="file"><code>0000021_RAINY_2016-02-12_camera9_2016-02-12_1042.jpg</code></p>
+    <p>Original <b>1000×750</b> → resized to
+    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
+    Padding: x=0px, y=240px (total, split evenly).</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
+      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
+      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
+    </div>
+    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
+    coordinates do not change.</p>
+  </figcaption>
+</figure>
+<figure class="shot" id="lb-acpds_test">
+  <img src="letterbox/acpds_test_letterbox.jpg" alt="Letterbox before/after — ACPDS · GoPro · test" loading="lazy">
+  <figcaption>
+    <div class="fighead"><h3>ACPDS · GoPro · test</h3>
+      <span class="tag">scale 0.240</span></div>
+    <p class="file"><code>GOPR6536.jpg</code></p>
+    <p>Original <b>4000×3000</b> → resized to
+    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
+    Padding: x=0px, y=240px (total, split evenly).</p>
+    <div class="metrics">
+      <span class="metric"><span class="mv">4000×3000</span><span class="ml">original</span></span>
+      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
+      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
+    </div>
+    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
+    coordinates do not change.</p>
+  </figcaption>
+</figure>
+  <div class="note blue"><b class="t">Why the grey bands are expected</b> A 1000×750 CNR frame
+  becomes 960×720 with 120px of padding top and bottom. A 4000×3000 GoPro frame becomes 960×720
+  with the same padding, but a much smaller scale (0.240). The boxes stay on the bays in both cases.</div>
+</section>
+
+<section id="augmentation">
+  <div class="sechead"><h2>4 · Augmentation — E4/E5 declared block</h2>
+  <p>E4 applies the declared block to the original images; E5 applies it to the CLAHE images.
+  The quantities below are sampled randomly every epoch, so this is a fixed-seed illustration
+  rather than a deterministic before/after pair.</p></div>
+  <figure class="shot">
+    <img src="augmentation/e4_e5_grid.jpg" alt="E4/E5 augmentation grid" loading="lazy">
+    <figcaption><div class="fighead"><h3>Fixed-seed augmentation examples</h3><span class="tag">seed 0</span></div>
+    <p>Top row: E4 (original images). Bottom row: E5 (CLAHE images). Columns: the 960 letterbox
+    baseline, HSV, perspective, horizontal flip, and all three combined. Both rows use the same
+    random draws.</p>
+    <p class="small">Illustrative only: training resamples these ranges every epoch. HSV/perspective/flip
+    are applied after letterbox, matching the Ultralytics pipeline; mosaic stays 0.</p></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <tr><th>Switch</th><th>Value</th><th>Meaning</th></tr>
+    <tr><td class="num">hsv_h</td><td class="num">0.015</td><td>hue shift, fraction of the hue range</td></tr>
+    <tr><td class="num">hsv_s</td><td class="num">0.7</td><td>saturation gain</td></tr>
+    <tr><td class="num">hsv_v</td><td class="num">0.4</td><td>value/brightness gain</td></tr>
+    <tr><td class="num">degrees</td><td class="num">10.0</td><td>maximum rotation</td></tr>
+    <tr><td class="num">translate</td><td class="num">0.1</td><td>maximum translation, fraction of the image</td></tr>
+    <tr><td class="num">scale</td><td class="num">0.5</td><td>random scale range</td></tr>
+    <tr><td class="num">fliplr</td><td class="num">0.5</td><td>horizontal flip probability</td></tr>
+    <tr><td class="num">mosaic</td><td class="num">0.0</td><td>stays off by declaration</td></tr>
+    <tr><td class="num">mixup</td><td class="num">0.0</td><td>stays off by declaration</td></tr>
+  </table></div>
+</section>
+
+<section id="numbers">
+  <div class="sechead"><h2>5 · The numbers</h2>
+  <p>The figures above are qualitative. The table below is the quantitative comparison; the full
+  per-row data (including width/height, grey mean/std and label hashes) is in
+  <code class="inline">preprocessing_stats.csv</code>.</p></div>
+  <div class="note green"><b class="t">What the numbers say</b> Across the 7 samples, L std rises in <b>7/7</b> and entropy in <b>7/7</b>. L mean rises in <b>6/7</b>; the exception(s): <code>cnr_test_rainy</code> (-3.1). The largest mean lift is <code>acpds_train</code> (+22.8). Local equalisation redistributes contrast; a lower mean is not a failure.</div>
+  <div class="tblwrap"><table>
+    <tr><th>Sample</th><th>Split</th><th>Boxes</th><th>L mean before → after</th>
+    <th>L std before → after</th><th>Entropy before → after</th></tr>
+    
+<tr><td><a href="#clahe-cnr_test_sunny">CNR-EXT · SUNNY · test · camera 4</a></td>
+<td>test</td><td class="num">37</td>
+<td class="num">116.6 → 125.9 <span class="delta">+9.2</span></td>
+<td class="num">29.1 → 44.4 <span class="delta up">+15.3</span></td>
+<td class="num">6.75 → 7.41 <span class="delta up">+0.7</span></td></tr>
+<tr><td><a href="#clahe-cnr_test_overcast">CNR-EXT · OVERCAST · test · camera 2</a></td>
+<td>test</td><td class="num">9</td>
+<td class="num">112.5 → 120.7 <span class="delta">+8.3</span></td>
+<td class="num">41.7 → 48.7 <span class="delta up">+7.0</span></td>
+<td class="num">6.77 → 7.42 <span class="delta up">+0.6</span></td></tr>
+<tr><td><a href="#clahe-cnr_test_rainy">CNR-EXT · RAINY · test · camera 9</a></td>
+<td>test</td><td class="num">28</td>
+<td class="num">124.8 → 121.7 <span class="delta">-3.1</span></td>
+<td class="num">38.5 → 50.2 <span class="delta up">+11.7</span></td>
+<td class="num">6.81 → 7.49 <span class="delta up">+0.7</span></td></tr>
+<tr><td><a href="#clahe-acpds_test">ACPDS · GoPro · test</a></td>
+<td>test</td><td class="num">98</td>
+<td class="num">127.9 → 131.5 <span class="delta">+3.6</span></td>
+<td class="num">50.1 → 57.9 <span class="delta up">+7.8</span></td>
+<td class="num">7.57 → 7.80 <span class="delta up">+0.2</span></td></tr>
+<tr><td><a href="#clahe-cnr_train_rainy">CNR-EXT · RAINY · train · camera 1</a></td>
+<td>train</td><td class="num">35</td>
+<td class="num">101.2 → 114.5 <span class="delta">+13.2</span></td>
+<td class="num">38.0 → 46.7 <span class="delta up">+8.7</span></td>
+<td class="num">6.91 → 7.41 <span class="delta up">+0.5</span></td></tr>
+<tr><td><a href="#clahe-cnr_val_sunny">CNR-EXT · SUNNY · val · camera 6</a></td>
+<td>val</td><td class="num">44</td>
+<td class="num">124.0 → 124.4 <span class="delta">+0.4</span></td>
+<td class="num">40.0 → 56.5 <span class="delta up">+16.4</span></td>
+<td class="num">7.09 → 7.65 <span class="delta up">+0.6</span></td></tr>
+<tr><td><a href="#clahe-acpds_train">ACPDS · GoPro · train</a></td>
+<td>train</td><td class="num">15</td>
+<td class="num">85.6 → 108.4 <span class="delta">+22.8</span></td>
+<td class="num">53.5 → 63.9 <span class="delta up">+10.4</span></td>
+<td class="num">7.48 → 7.81 <span class="delta up">+0.3</span></td></tr>
+  </table></div>
+  <div class="tblwrap"><table>
+    <tr><th>Letterbox sample</th><th>Original</th><th>After scale</th><th>Canvas</th>
+    <th>Scale</th><th>Pad x / y (px)</th></tr>
+    
+<tr><td><a href="#lb-cnr_test_sunny">CNR-EXT · SUNNY · test · camera 4</a></td>
+<td class="num">1000×750</td>
+<td class="num">960×720</td><td class="num">960×960</td>
+<td class="num">0.960</td><td class="num">0 / 240</td></tr>
+<tr><td><a href="#lb-cnr_test_overcast">CNR-EXT · OVERCAST · test · camera 2</a></td>
+<td class="num">1000×750</td>
+<td class="num">960×720</td><td class="num">960×960</td>
+<td class="num">0.960</td><td class="num">0 / 240</td></tr>
+<tr><td><a href="#lb-cnr_test_rainy">CNR-EXT · RAINY · test · camera 9</a></td>
+<td class="num">1000×750</td>
+<td class="num">960×720</td><td class="num">960×960</td>
+<td class="num">0.960</td><td class="num">0 / 240</td></tr>
+<tr><td><a href="#lb-acpds_test">ACPDS · GoPro · test</a></td>
+<td class="num">4000×3000</td>
+<td class="num">960×720</td><td class="num">960×960</td>
+<td class="num">0.240</td><td class="num">0 / 240</td></tr>
+  </table></div>
+  <div class="tblwrap"><table>
+    <tr><th>Split</th><th>Images</th><th>Labels</th><th>Labels byte-identical</th></tr>
+    <tr><td>train</td><td class="num">2,528</td><td class="num">2,528</td><td>yes</td></tr><tr><td>val</td><td class="num">551</td><td class="num">551</td><td>yes</td></tr><tr><td>test</td><td class="num">1,295</td><td class="num">1,295</td><td>yes</td></tr>
+  </table></div>
+</section>
+
+<section id="reproduce">
+  <div class="sechead"><h2>6 · Reproduce</h2>
+  <p>The derived tree and this page are generated from the committed script. On a fresh clone,
+  rebuild the base images first if needed, then run:</p></div>
+  <pre><code>python3 scripts/build_dataset.py          # only if dataset_final/images/ is missing
+python3 scripts/preprocess_clahe.py --dry-run
+python3 scripts/preprocess_clahe.py       # builds dataset_final_clahe/ + this pack
+python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset</code></pre>
+  <div class="tblwrap"><table>
+    <tr><th>Parameter</th><th>Value</th></tr>
+    
+<tr><td><b>CLAHE</b></td><td>OpenCV · clipLimit=2.0 · tileGridSize=8×8 · channel=LAB L · applied to train, val, test</td></tr>
+<tr><td><b>Letterbox</b></td><td>Ultralytics LetterBox · new_shape=960 · padding_value=114 · interpolation=INTER_LINEAR · stride=32 · scaleup=True · center=True</td></tr>
+<tr><td><b>Augmentation</b></td><td>hsv_h=0.015 · hsv_s=0.7 · hsv_v=0.4 · degrees=10.0 · translate=0.1 · scale=0.5 · fliplr=0.5 · mosaic=0.0 · mixup=0.0</td></tr>
+<tr><td><b>JPEG output</b></td><td>quality=90 (evidence figures) · derived images quality=90</td></tr>
+<tr><td><b>Random seed</b></td><td>0 (augmentation illustration only; CLAHE and letterbox are deterministic)</td></tr>
+  </table></div>
+  <div class="tblwrap"><table>
+    <tr><th>Library</th><th>Version</th></tr>
+    <tr><td>python</td><td class="num">3.14.10</td></tr><tr><td>opencv</td><td class="num">5.1.0</td></tr><tr><td>numpy</td><td class="num">2.5.5</td></tr><tr><td>matplotlib</td><td class="num">3.11.2</td></tr><tr><td>ultralytics</td><td class="num">8.4.224</td></tr>
+  </table></div>
+  <div class="card" style="margin-top:14px">
+    <dl class="kv">
+      <dt>Script</dt><dd>scripts/preprocess_clahe.py</dd>
+      <dt>Script SHA-256</dt><dd>9ff64284bac5d7e2709691d1e514d22516f9996c38e3cf7aa7a9bb682671b11d</dd>
+      <dt>Git commit</dt><dd>c119c142f3d5891f5aaf938e94fdefe2315e7189 <span class="tag warn">uncommitted at generation</span></dd>
+      <dt>Generated</dt><dd>2026-12-11T19:58:44</dd>
+      <dt>Build</dt><dd>verified existing tree · 4374 images</dd>
+    </dl>
+  </div>
+  <div class="note"><b class="t">What is tracked</b> <code class="inline">dataset_final_clahe/dataset.yaml</code>
+  and <code class="inline">preprocess_report.txt</code> are tracked; <code class="inline">images/</code>
+  and <code class="inline">labels/</code> are gitignored and rebuilt by the script.
+  <code class="inline">dataset_final/labels/</code> remains the canonical tracked copy — the build
+  verifies the CLAHE labels are byte-identical instead of duplicating 4,374 files.</div>
+  <div class="note"><b class="t">Caveats</b> The four montage/letterbox samples come from the test
+  split for illustration only; the CLAHE parameters were fixed before any E3/E5 result. The
+  augmentation grid is illustrative because training resamples the ranges every epoch. Do not change
+  these parameters after running E3/E5 — that would invalidate the comparison.</div>
+</section>
+</main>
+
+<footer class="footer"><div class="wrap">
+Generated by <code>scripts/preprocess_clahe.py</code> · evidence pack
+<code>docs/preprocessing/</code> · <a href="../c4_protocol_interactive.html">C4 protocol explainer</a>
+</div></footer>
+</body>
+</html>
+

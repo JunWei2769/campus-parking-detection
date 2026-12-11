@@ -51,7 +51,8 @@ values — see `dataset_final/etl_report.txt` for the run record.
 
 E3/E5 read the derived `dataset_final_clahe/` tree (same labels, CLAHE-enhanced pixels).
 The same script also writes the committed before/after evidence pack in
-`docs/preprocessing/`:
+`docs/preprocessing/` — open `docs/preprocessing/preprocessing_evidence.html`
+for the illustrated version. Build it with:
 
 ```bash
 python3 scripts/preprocess_clahe.py --dry-run   # verify counts + print the sample plan
