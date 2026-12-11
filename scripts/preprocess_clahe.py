@@ -39,6 +39,7 @@ import csv
 import hashlib
 import json
 import platform
+import random
 import shutil
 import subprocess
 import sys
@@ -539,30 +540,36 @@ def _aug_labels(img: np.ndarray) -> dict:
     }
 
 
+def _seed() -> None:
+    """Seed both RNGs: Ultralytics mixes numpy.random and Python's random."""
+    np.random.seed(SEED)
+    random.seed(SEED)
+
+
 def _hsv(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     aug = RandomHSV(hgain=AUG["hsv_h"], sgain=AUG["hsv_s"], vgain=AUG["hsv_v"])
-    np.random.seed(SEED)
+    _seed()
     gains = np.random.uniform(-1, 1, 3) * [AUG["hsv_h"], AUG["hsv_s"], AUG["hsv_v"]]
-    np.random.seed(SEED)
+    _seed()
     return aug(_aug_labels(img))["img"], gains
 
 
 def _perspective(img: np.ndarray) -> np.ndarray:
     aug = RandomPerspective(degrees=AUG["degrees"], translate=AUG["translate"],
                             scale=AUG["scale"], shear=0.0, perspective=0.0)
-    np.random.seed(SEED)
+    _seed()
     return aug(_aug_labels(img))["img"]
 
 
 def _flip(img: np.ndarray) -> np.ndarray:
     # p=1.0 for the illustration; training uses the declared fliplr=0.5
     aug = RandomFlip(p=1.0, direction="horizontal")
-    np.random.seed(SEED)
+    _seed()
     return aug(_aug_labels(img))["img"]
 
 
 def _combined(img: np.ndarray) -> np.ndarray:
-    np.random.seed(SEED)
+    _seed()
     out = RandomPerspective(degrees=AUG["degrees"], translate=AUG["translate"],
                             scale=AUG["scale"], shear=0.0, perspective=0.0)(
         _aug_labels(img))["img"]
