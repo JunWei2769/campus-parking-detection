@@ -334,6 +334,23 @@ def read_manifest() -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def dataset_counts() -> dict:
+    """Images and annotation boxes per split, straight from the ETL manifest."""
+    counts = {split: {"images": 0, "annotations": 0, "free": 0, "occupied": 0}
+              for split in SPLITS}
+    for row in read_manifest():
+        c = counts[row["split"]]
+        c["images"] += 1
+        c["annotations"] += int(row["n_boxes"])
+        c["free"] += int(row["n_free"])
+        c["occupied"] += int(row["n_occupied"])
+    counts["total"] = {
+        key: sum(counts[split][key] for split in SPLITS)
+        for key in ("images", "annotations", "free", "occupied")
+    }
+    return counts
+
+
 def select_samples(rows: list[dict]) -> list[dict]:
     def pick(source: str, split: str, weather: str | None = None,
              densest: bool = False) -> dict:
@@ -753,6 +770,7 @@ def write_config(samples: list[dict], checks: dict, build: dict | None,
         },
         "versions": versions(),
         "expected_counts": EXPECTED,
+        "dataset_counts": dataset_counts(),
         "build": build,
         "checks": checks,
         "samples": [
@@ -959,16 +977,40 @@ def write_html(stats_path: str, config_path: str, checks: dict) -> str:
 <td class="num">{content_w}×{content_h}</td><td class="num">960×960</td>
 <td class="num">{scale:.3f}</td><td class="num">{pad_x} / {pad_y}</td></tr>""")
 
+    dc = config.get("dataset_counts", {})
     count_rows = []
-    for split in SPLITS:
+    for split in (*SPLITS, "total"):
         c = checks.get(split, {})
-        imgs = c.get("images", EXPECTED[split])
-        lbls = c.get("labels", EXPECTED[split])
-        identical = "yes" if c.get("labels_byte_identical") else "see report"
+        counts = dc.get(split, {})
+        imgs = counts.get("images", c.get("images", EXPECTED.get(split, 0)))
+        anns = counts.get("annotations", 0)
+        free = counts.get("free", 0)
+        occ = counts.get("occupied", 0)
+        if split == "total":
+            identical = ("yes" if all(checks.get(s, {}).get("labels_byte_identical")
+                                      for s in SPLITS) else "see report")
+        else:
+            identical = "yes" if c.get("labels_byte_identical") else "see report"
         count_rows.append(
-            f'<tr><td>{esc(split)}</td><td class="num">{int(imgs):,}</td>'
-            f'<td class="num">{int(lbls):,}</td><td>{identical}</td></tr>'
+            f'<tr><td><b>{esc(split)}</b></td><td class="num">{int(imgs):,}</td>'
+            f'<td class="num">{int(anns):,}</td><td class="num">{int(free):,}</td>'
+            f'<td class="num">{int(occ):,}</td><td>{identical}</td></tr>'
         )
+
+    total = dc.get("total", {})
+    total_images = int(total.get("images", sum(EXPECTED.values())))
+    total_anns = int(total.get("annotations", 0))
+    stage_rows = f"""
+<tr><td><b>Base dataset</b> — <code>dataset_final/</code> (E1/E2/E4)</td>
+<td class="num">{total_images:,}</td><td class="num">{total_anns:,}</td>
+<td>Yes — labels tracked; images rebuilt by the ETL</td></tr>
+<tr><td><b>CLAHE copy</b> — <code>dataset_final_clahe/</code> (E3/E5)</td>
+<td class="num">{total_images:,}</td><td class="num">{total_anns:,}</td>
+<td>Yes — derived; images/labels gitignored, rebuilt by the script</td></tr>
+<tr><td><b>Augmentation</b> — E4/E5</td>
+<td class="num">{total_images:,}</td><td class="num">{total_anns:,}</td>
+<td><b>No</b> — sampled per epoch, never stored</td></tr>
+"""
 
     mean_deltas = {sid: float(st["clahe"]["delta_l_mean"])
                    for sid, st in by_id.items() if "clahe" in st}
@@ -1210,10 +1252,27 @@ pre code{font-family:var(--mono)}
 
 <section id="numbers">
   <div class="sechead"><h2>5 · The numbers</h2>
-  <p>The figures above are qualitative. The table below is the quantitative comparison; the full
-  per-row data (including width/height, grey mean/std and label hashes) is in
+  <p>The figures above are qualitative. The tables below are the quantitative comparison;
+  "annotations" means YOLO boxes, and there is one label file per image. The full per-row data
+  (including width/height, grey mean/std and label hashes) is in
   <code class="inline">preprocessing_stats.csv</code>.</p></div>
   <div class="note green"><b class="t">What the numbers say</b> {summary}</div>
+  <div class="note blue"><b class="t">"After augmentation" is not a bigger dataset</b>
+  Ultralytics applies the declared transforms on the fly every epoch. The same training images
+  and annotations are used; no augmented copy is written to disk. The counts below are therefore
+  identical before and after augmentation. What changes is the pixels/geometry of each sample
+  for that epoch.</div>
+  <div class="tblwrap"><table>
+    <tr><th>Stage</th><th>Images</th><th>Annotations (boxes)</th><th>Materialized?</th></tr>
+    {stage_rows}
+  </table></div>
+  <div class="tblwrap"><table>
+    <tr><th>Split</th><th>Images</th><th>Annotations (boxes)</th><th>Free boxes</th>
+    <th>Occupied boxes</th><th>CLAHE labels identical</th></tr>
+    {''.join(count_rows)}
+  </table></div>
+  <p class="small">The per-split counts above are identical for the base dataset, the CLAHE copy
+  and the on-the-fly augmented views: augmentation does not add images or annotations.</p>
   <div class="tblwrap"><table>
     <tr><th>Sample</th><th>Split</th><th>Boxes</th><th>L mean before → after</th>
     <th>L std before → after</th><th>Entropy before → after</th></tr>
@@ -1223,10 +1282,6 @@ pre code{font-family:var(--mono)}
     <tr><th>Letterbox sample</th><th>Original</th><th>After scale</th><th>Canvas</th>
     <th>Scale</th><th>Pad x / y (px)</th></tr>
     {''.join(lb_rows)}
-  </table></div>
-  <div class="tblwrap"><table>
-    <tr><th>Split</th><th>Images</th><th>Labels</th><th>Labels byte-identical</th></tr>
-    {''.join(count_rows)}
   </table></div>
 </section>
 

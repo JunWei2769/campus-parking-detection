@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-11T20:03:04",
-  "git_commit": "63944e95b5dd7b9bc3c37ebdcddbe8493d250758",
-  "git_dirty": false,
+  "generated_at": "2026-12-11T20:32:33",
+  "git_commit": "93f4aa10b6403836483746cec10894437ae50373",
+  "git_dirty": true,
   "script": {
     "path": "scripts/preprocess_clahe.py",
-    "sha256": "9ff64284bac5d7e2709691d1e514d22516f9996c38e3cf7aa7a9bb682671b11d"
+    "sha256": "5208c37d283284a419bb50d644e6c32eb38ed250799f6a9dd4c61be28c3ad85e"
   },
   "source": "dataset_final/",
   "derived_dataset": "dataset_final_clahe/",
@@ -58,6 +58,32 @@
     "train": 2528,
     "val": 551,
     "test": 1295
+  },
+  "dataset_counts": {
+    "train": {
+      "images": 2528,
+      "annotations": 89438,
+      "free": 42982,
+      "occupied": 46456
+    },
+    "val": {
+      "images": 551,
+      "annotations": 20271,
+      "free": 6691,
+      "occupied": 13580
+    },
+    "test": {
+      "images": 1295,
+      "annotations": 46492,
+      "free": 21871,
+      "occupied": 24621
+    },
+    "total": {
+      "images": 4374,
+      "annotations": 156201,
+      "free": 71544,
+      "occupied": 84657
+    }
   },
   "build": {
     "images_written": 4374,
