@@ -21,7 +21,10 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset
 |---|---|
 | `clahe/<sample>_comparison.jpg` | the same frame before/after CLAHE, a zoomed crop, and the LAB L-channel histogram |
 | `clahe/montage.jpg` | one row per condition (CNR sunny/overcast/rainy, ACPDS), before vs after |
-| `letterbox/<sample>_letterbox.jpg` | original frame with boxes -> 960x960 letterboxed frame with remapped boxes |
+| `letterbox/<sample>_letterbox.jpg` | 2-stage view: original frame with boxes -> 960x960 letterboxed frame with remapped boxes |
+| `pipeline/<sample>_pipeline.jpg` | 4-stage view: original -> resized -> letterboxed -> normalized, one per test sample |
+| `normalize/normalize_comparison.jpg` | representative normalization evidence: before/after display, channel histograms, tensor layout |
+| `normalization_stats.csv` | resize geometry, tensor shape/dtype/range, channel means/stds, round-trip check |
 | `augmentation/e4_e5_grid.jpg` | fixed-seed E4 (original) and E5 (CLAHE) augmentation examples |
 | `preprocessing_stats.csv` | per-image width/height, LAB L mean/std, gray mean/std, entropy, CLAHE deltas, letterbox scale/padding |
 | `preprocessing_config.json` | exact parameters, library versions, git commit, generator SHA-256, sample seed and list |
@@ -30,12 +33,14 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset
 
 - **CLAHE:** OpenCV, `clipLimit=2.0`, `tileGridSize=8x8`,
   LAB L-channel, applied offline to train, val and test.
-- **Letterbox:** Ultralytics `LetterBox(new_shape=960, padding_value=114,
-  interpolation=INTER_LINEAR, stride=32, scaleup=True, center=True)`.
+- **Resize:** long side to 960, aspect ratio kept, `INTER_LINEAR`.
+- **Letterbox:** pad the short side to 960x960 with grey 114, centred
+  (`LetterBox(new_shape=960, padding_value=114, stride=32, scaleup=True)`).
+- **Normalize:** BGR -> RGB, HWC -> CHW, float32, `/255` -> [0,1]. This is a representation
+  change, not a visual enhancement; the normalized panel is intentionally indistinguishable.
 - **Augmentation (E4/E5):** `hsv_h=0.015`, `hsv_s=0.7`,
   `hsv_v=0.4`, `degrees=10`, `translate=0.1`,
   `scale=0.5`, `fliplr=0.5`; `mosaic=0`, `mixup=0`.
-- **Normalization:** Ultralytics BGR -> RGB and `/255` at load; not a visual operation.
 
 `preprocessing_config.json` also records the generator's SHA-256 (`script.sha256`)
 and whether the working tree was dirty (`git_dirty`) when the pack was written.
@@ -46,13 +51,15 @@ The script SHA-256 is the exact reproduction key; `git_commit` is informational.
 - The source tree has the frozen counts (2,528 / 551 / 1,295).
 - `dataset_final_clahe/labels/` is byte-identical to `dataset_final/labels/`.
 - CLAHE preserves image dimensions; only pixels change.
+- Resize/letterbox keep the normalized labels unchanged; normalization round-trips to the
+  letterboxed image (max diff 0).
 - `dataset_final/` is never modified.
 
 ## Caveats
 
-- The four montage/letterbox samples come from the **test split** for illustration
-  only; the CLAHE parameters were fixed before seeing any E3/E5 result. Do not tune
-  them on test.
+- The four montage/letterbox/pipeline samples come from the **test split** for
+  illustration only; the CLAHE parameters were fixed before seeing any E3/E5 result.
+  Do not tune them on test.
 - The augmentation grid is illustrative: training resamples those ranges randomly
   every epoch, so it is not a single deterministic before/after pair.
 - Do not change these parameters after running E3/E5; that would invalidate the

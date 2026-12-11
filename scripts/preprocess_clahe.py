@@ -549,6 +549,142 @@ def save_letterbox(sample: dict) -> str:
     return out.relative_to(REPO).as_posix()
 
 
+def _letterbox_stages(sample: dict) -> dict:
+    """Return the four stages: original, resized, letterboxed, normalized tensor."""
+    bgr = cv2.imread(str(sample["img_path"]), cv2.IMREAD_COLOR)
+    h, w = bgr.shape[:2]
+    lb = LetterBox(new_shape=IMGSZ, auto=False, scaleup=True, center=True,
+                   stride=32, padding_value=PAD_VALUE, interpolation=cv2.INTER_LINEAR)
+    params = lb.get_params({"img": bgr.copy()})
+    content_w, content_h = params["new_unpad"]
+    resized = cv2.resize(bgr, (content_w, content_h), interpolation=cv2.INTER_LINEAR)
+    letterboxed = lb(image=bgr.copy())
+    rgb = cv2.cvtColor(letterboxed, cv2.COLOR_BGR2RGB)
+    tensor = rgb.transpose(2, 0, 1).astype(np.float32) / 255.0
+    display = np.clip(np.rint(tensor.transpose(1, 2, 0) * 255.0), 0, 255).astype(np.uint8)
+    max_diff = int(np.abs(display.astype(np.int16) - rgb.astype(np.int16)).max())
+    return {
+        "bgr": bgr, "orig_w": w, "orig_h": h,
+        "resized": resized, "content_w": content_w, "content_h": content_h,
+        "letterboxed": letterboxed, "params": params, "ratio": params["ratio"][0],
+        "rgb": rgb, "tensor": tensor, "display": display, "max_diff": max_diff,
+    }
+
+
+def save_pipeline(sample: dict) -> str:
+    """Original -> resize -> letterbox -> normalize, in one 4-panel figure."""
+    st = _letterbox_stages(sample)
+    p = st["params"]
+    fig, axes = plt.subplots(1, 4, figsize=(20, 6))
+    panels = [
+        (st["bgr"], f"1 · Original\n{st['orig_w']}×{st['orig_h']}"),
+        (st["resized"], f"2 · Resize\n{st['content_w']}×{st['content_h']} (scale {st['ratio']:.3f})"),
+        (st["letterboxed"], f"3 · Letterbox\n{IMGSZ}×{IMGSZ} (pad x={p['left']}+{p['right']}, y={p['top']}+{p['bottom']})"),
+        (st["display"], f"4 · Normalize\n3×{IMGSZ}×{IMGSZ} float32 [0,1]"),
+    ]
+    for i, (ax, (img, title)) in enumerate(zip(axes, panels)):
+        # stages 1-3 are BGR; stage 4 is already RGB (the tensor display)
+        ax.imshow(img if i == 3 else cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+        ax.set_title(title, fontweight="bold", fontsize=11)
+        ax.axis("off")
+    fig.suptitle(
+        f"Resize → letterbox → normalize — {sample['condition']}\n{sample['filename']}",
+        fontsize=12, fontweight="bold",
+    )
+    fig.text(
+        0.5, 0.01,
+        "Stage 4 is the float tensor displayed by multiplying by 255; the network sees [0,1]. "
+        "It is intentionally visually identical to stage 3 — normalization is a representation change.",
+        ha="center", fontsize=9,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 0.94))
+    out = EVIDENCE / "pipeline" / f"{sample['sample_id']}_pipeline.jpg"
+    fig.savefig(out, dpi=150, bbox_inches="tight", pil_kwargs={"quality": 90})
+    plt.close(fig)
+    return out.relative_to(REPO).as_posix()
+
+
+def save_normalize_comparison(sample: dict) -> str:
+    """Normalization evidence: before/after display, channel histograms, tensor layout."""
+    st = _letterbox_stages(sample)
+    letterboxed = st["letterboxed"]
+    tensor = st["tensor"]
+    display = st["display"]
+    h, w = letterboxed.shape[:2]
+
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    ax_before, ax_after = axes[0]
+    ax_hist, ax_text = axes[1]
+
+    ax_before.imshow(cv2.cvtColor(letterboxed, cv2.COLOR_BGR2RGB))
+    ax_before.set_title(f"Before — letterboxed BGR uint8 ({w}×{h})", fontweight="bold")
+    ax_before.axis("off")
+
+    ax_after.imshow(display)
+    ax_after.set_title("After — RGB float32 /255 (shown ×255)", fontweight="bold")
+    ax_after.axis("off")
+
+    import matplotlib.lines as mlines
+
+    colors = {0: ("B", "#2563eb"), 1: ("G", "#16a34a"), 2: ("R", "#dc2626")}
+    handles = []
+    for before_idx, (name, color) in colors.items():
+        after_idx = {0: 2, 1: 1, 2: 0}[before_idx]
+        ax_hist.hist(letterboxed[:, :, before_idx].ravel(), bins=64, range=(0, 255),
+                     density=True, alpha=0.25, color=color)
+        ax_hist.hist(tensor[after_idx].ravel() * 255.0, bins=64, range=(0, 255),
+                     density=True, histtype="step", linewidth=2.0, color=color,
+                     linestyle="--")
+        handles += [
+            mlines.Line2D([0], [0], color=color, lw=6, alpha=0.3, label=f"{name} before"),
+            mlines.Line2D([0], [0], color=color, lw=2, linestyle="--", label=f"{name} after ×255"),
+        ]
+    ax_hist.set_xlabel("value (before 0–255; after ×255 for display)")
+    ax_hist.set_ylabel("density")
+    ax_hist.set_title(
+        "Per-channel histogram — before vs after\n(spike at 114 = grey letterbox padding)",
+        fontweight="bold",
+    )
+    ax_hist.grid(alpha=0.3)
+    ax_hist.legend(handles=handles, ncol=2, fontsize=8)
+
+    lines = [
+        "letterboxed image (before)",
+        f"  shape : {w} × {h} × 3",
+        "  dtype : uint8",
+        "  layout: HWC",
+        "  order : BGR",
+        "  range : 0 – 255",
+        "",
+        "network input (after)",
+        f"  shape : 3 × {IMGSZ} × {IMGSZ}",
+        "  dtype : float32",
+        "  layout: CHW",
+        "  order : RGB",
+        "  range : 0.0 – 1.0",
+        "",
+        "transform",
+        "  BGR → RGB",
+        "  HWC → CHW",
+        "  value ÷ 255",
+        "",
+        f"round-trip max |diff| : {st['max_diff']}",
+    ]
+    ax_text.axis("off")
+    ax_text.text(0.02, 0.98, "\n".join(lines), va="top", ha="left",
+                 family="monospace", fontsize=10.5)
+
+    fig.suptitle(
+        f"Normalization — before vs after (representative frame)\n{sample['filename']}",
+        fontsize=12, fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    out = EVIDENCE / "normalize" / "normalize_comparison.jpg"
+    fig.savefig(out, dpi=150, bbox_inches="tight", pil_kwargs={"quality": 90})
+    plt.close(fig)
+    return out.relative_to(REPO).as_posix()
+
+
 def _aug_labels(img: np.ndarray) -> dict:
     """Minimal labels dict the Ultralytics augmenters accept (no boxes needed)."""
     return {
@@ -733,6 +869,65 @@ def write_stats(samples: list[dict]) -> str:
     return out.relative_to(REPO).as_posix()
 
 
+def write_normalization_stats(samples: list[dict]) -> str:
+    """Geometry and tensor statistics for the resize -> letterbox -> normalize stages."""
+    rows = []
+    for sample in samples[:4]:
+        st = _letterbox_stages(sample)
+        p = st["params"]
+        letterboxed = st["letterboxed"]
+        tensor = st["tensor"]
+        rows.append({
+            "sample_id": sample["sample_id"],
+            "source": sample["source"],
+            "split": sample["split"],
+            "filename": sample["filename"],
+            "condition": sample["condition"],
+            "original_w": st["orig_w"], "original_h": st["orig_h"],
+            "resized_w": st["content_w"], "resized_h": st["content_h"],
+            "scale": round(st["ratio"], 6),
+            "pad_left": p["left"], "pad_right": p["right"],
+            "pad_top": p["top"], "pad_bottom": p["bottom"],
+            "letterbox_w": letterboxed.shape[1], "letterbox_h": letterboxed.shape[0],
+            "tensor_shape": "x".join(str(x) for x in tensor.shape),
+            "dtype_before": str(letterboxed.dtype),
+            "dtype_after": str(tensor.dtype),
+            "min_after": round(float(tensor.min()), 6),
+            "max_after": round(float(tensor.max()), 6),
+            "bgr_mean_b": round(float(letterboxed[:, :, 0].mean()), 2),
+            "bgr_mean_g": round(float(letterboxed[:, :, 1].mean()), 2),
+            "bgr_mean_r": round(float(letterboxed[:, :, 2].mean()), 2),
+            "bgr_std_b": round(float(letterboxed[:, :, 0].std()), 2),
+            "bgr_std_g": round(float(letterboxed[:, :, 1].std()), 2),
+            "bgr_std_r": round(float(letterboxed[:, :, 2].std()), 2),
+            "rgb_mean_r": round(float(tensor[0].mean()), 5),
+            "rgb_mean_g": round(float(tensor[1].mean()), 5),
+            "rgb_mean_b": round(float(tensor[2].mean()), 5),
+            "rgb_std_r": round(float(tensor[0].std()), 5),
+            "rgb_std_g": round(float(tensor[1].std()), 5),
+            "rgb_std_b": round(float(tensor[2].std()), 5),
+            "roundtrip_max_diff": st["max_diff"],
+        })
+    fields = [
+        "sample_id", "source", "split", "filename", "condition",
+        "original_w", "original_h", "resized_w", "resized_h", "scale",
+        "pad_left", "pad_right", "pad_top", "pad_bottom",
+        "letterbox_w", "letterbox_h", "tensor_shape", "dtype_before", "dtype_after",
+        "min_after", "max_after",
+        "bgr_mean_b", "bgr_mean_g", "bgr_mean_r",
+        "bgr_std_b", "bgr_std_g", "bgr_std_r",
+        "rgb_mean_r", "rgb_mean_g", "rgb_mean_b",
+        "rgb_std_r", "rgb_std_g", "rgb_std_b",
+        "roundtrip_max_diff",
+    ]
+    out = EVIDENCE / "normalization_stats.csv"
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+    return out.relative_to(REPO).as_posix()
+
+
 def write_config(samples: list[dict], checks: dict, build: dict | None,
                  figures: list[str]) -> str:
     dirty = bool(git("status", "--porcelain"))
@@ -748,6 +943,7 @@ def write_config(samples: list[dict], checks: dict, build: dict | None,
         "derived_dataset": "dataset_final_clahe/",
         "evidence_dir": "docs/preprocessing/",
         "html": "docs/preprocessing/preprocessing_evidence.html",
+        "normalization_stats": "docs/preprocessing/normalization_stats.csv",
         "seed": SEED,
         "params": {
             "clahe": {
@@ -764,6 +960,13 @@ def write_config(samples: list[dict], checks: dict, build: dict | None,
                 "stride": 32,
                 "scaleup": True,
                 "center": True,
+            },
+            "normalization": {
+                "color_order": "BGR -> RGB",
+                "layout": "HWC -> CHW",
+                "dtype": "float32",
+                "scale": "1/255",
+                "range": [0.0, 1.0],
             },
             "augmentation": {**AUG, "mosaic": 0.0, "mixup": 0.0},
             "jpeg_quality": JPEG_QUALITY,
@@ -808,7 +1011,10 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset
 |---|---|
 | `clahe/<sample>_comparison.jpg` | the same frame before/after CLAHE, a zoomed crop, and the LAB L-channel histogram |
 | `clahe/montage.jpg` | one row per condition (CNR sunny/overcast/rainy, ACPDS), before vs after |
-| `letterbox/<sample>_letterbox.jpg` | original frame with boxes -> 960x960 letterboxed frame with remapped boxes |
+| `letterbox/<sample>_letterbox.jpg` | 2-stage view: original frame with boxes -> 960x960 letterboxed frame with remapped boxes |
+| `pipeline/<sample>_pipeline.jpg` | 4-stage view: original -> resized -> letterboxed -> normalized, one per test sample |
+| `normalize/normalize_comparison.jpg` | representative normalization evidence: before/after display, channel histograms, tensor layout |
+| `normalization_stats.csv` | resize geometry, tensor shape/dtype/range, channel means/stds, round-trip check |
 | `augmentation/e4_e5_grid.jpg` | fixed-seed E4 (original) and E5 (CLAHE) augmentation examples |
 | `preprocessing_stats.csv` | per-image width/height, LAB L mean/std, gray mean/std, entropy, CLAHE deltas, letterbox scale/padding |
 | `preprocessing_config.json` | exact parameters, library versions, git commit, generator SHA-256, sample seed and list |
@@ -817,12 +1023,14 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset
 
 - **CLAHE:** OpenCV, `clipLimit={CLAHE_CLIP}`, `tileGridSize={CLAHE_TILE[0]}x{CLAHE_TILE[1]}`,
   LAB L-channel, applied offline to train, val and test.
-- **Letterbox:** Ultralytics `LetterBox(new_shape={IMGSZ}, padding_value={PAD_VALUE},
-  interpolation=INTER_LINEAR, stride=32, scaleup=True, center=True)`.
+- **Resize:** long side to 960, aspect ratio kept, `INTER_LINEAR`.
+- **Letterbox:** pad the short side to 960x960 with grey 114, centred
+  (`LetterBox(new_shape={IMGSZ}, padding_value={PAD_VALUE}, stride=32, scaleup=True)`).
+- **Normalize:** BGR -> RGB, HWC -> CHW, float32, `/255` -> [0,1]. This is a representation
+  change, not a visual enhancement; the normalized panel is intentionally indistinguishable.
 - **Augmentation (E4/E5):** `hsv_h={AUG['hsv_h']}`, `hsv_s={AUG['hsv_s']}`,
   `hsv_v={AUG['hsv_v']}`, `degrees={AUG['degrees']:g}`, `translate={AUG['translate']:g}`,
   `scale={AUG['scale']:g}`, `fliplr={AUG['fliplr']:g}`; `mosaic=0`, `mixup=0`.
-- **Normalization:** Ultralytics BGR -> RGB and `/255` at load; not a visual operation.
 
 `preprocessing_config.json` also records the generator's SHA-256 (`script.sha256`)
 and whether the working tree was dirty (`git_dirty`) when the pack was written.
@@ -833,13 +1041,15 @@ The script SHA-256 is the exact reproduction key; `git_commit` is informational.
 - The source tree has the frozen counts (2,528 / 551 / 1,295).
 - `dataset_final_clahe/labels/` is byte-identical to `dataset_final/labels/`.
 - CLAHE preserves image dimensions; only pixels change.
+- Resize/letterbox keep the normalized labels unchanged; normalization round-trips to the
+  letterboxed image (max diff 0).
 - `dataset_final/` is never modified.
 
 ## Caveats
 
-- The four montage/letterbox samples come from the **test split** for illustration
-  only; the CLAHE parameters were fixed before seeing any E3/E5 result. Do not tune
-  them on test.
+- The four montage/letterbox/pipeline samples come from the **test split** for
+  illustration only; the CLAHE parameters were fixed before seeing any E3/E5 result.
+  Do not tune them on test.
 - The augmentation grid is illustrative: training resamples those ranges randomly
   every epoch, so it is not a single deterministic before/after pair.
 - Do not change these parameters after running E3/E5; that would invalidate the
@@ -859,6 +1069,12 @@ def write_html(stats_path: str, config_path: str, checks: dict) -> str:
     by_id: dict[str, dict[str, dict]] = {}
     for row in stats:
         by_id.setdefault(row["sample_id"], {})[row["stage"]] = row
+
+    norm_by_id: dict[str, dict] = {}
+    norm_path = EVIDENCE / "normalization_stats.csv"
+    if norm_path.is_file():
+        with open(norm_path, newline="") as f:
+            norm_by_id = {row["sample_id"]: row for row in csv.DictReader(f)}
 
     def esc(value) -> str:
         return html.escape(str(value))
@@ -940,42 +1156,49 @@ def write_html(stats_path: str, config_path: str, checks: dict) -> str:
 <td class="num">{num(before['l_std'])} → {num(after['l_std'])} {delta(after['delta_l_std'], "up")}</td>
 <td class="num">{num(before['entropy'], 2)} → {num(after['entropy'], 2)} {delta(after['delta_entropy'], "up")}</td></tr>""")
 
-    lb_cards = []
-    lb_rows = []
+    pipeline_cards = []
+    pipeline_rows = []
+    norm_rows = []
     for sample in samples[:4]:
         sid = sample["sample_id"]
-        stage = by_id.get(sid, {})
-        before, lb = stage.get("original"), stage.get("letterbox")
-        if not before or not lb:
+        st = norm_by_id.get(sid)
+        if not st:
             continue
-        scale = float(lb["letterbox_scale"])
-        content_w = round(scale * float(before["width"]))
-        content_h = round(scale * float(before["height"]))
-        pad_x, pad_y = int(lb["pad_x"]), int(lb["pad_y"])
-        lb_cards.append(f"""
-<figure class="shot" id="lb-{esc(sid)}">
-  <img src="letterbox/{esc(sid)}_letterbox.jpg" alt="Letterbox before/after — {esc(sample['condition'])}" loading="lazy">
+        ow, oh = st["original_w"], st["original_h"]
+        rw, rh = st["resized_w"], st["resized_h"]
+        scale = float(st["scale"])
+        pad_x = f"{st['pad_left']}+{st['pad_right']}"
+        pad_y = f"{st['pad_top']}+{st['pad_bottom']}"
+        pipeline_cards.append(f"""
+<figure class="shot" id="pipeline-{esc(sid)}">
+  <img src="pipeline/{esc(sid)}_pipeline.jpg" alt="Resize, letterbox and normalize stages — {esc(sample['condition'])}" loading="lazy">
   <figcaption>
     <div class="fighead"><h3>{esc(sample['condition'])}</h3>
-      <span class="tag">scale {scale:.3f}</span></div>
+      <span class="tag">4 stages</span></div>
     <p class="file"><code>{esc(sample['filename'])}</code></p>
-    <p>Original <b>{esc(before['width'])}×{esc(before['height'])}</b> → resized to
-    <b>{content_w}×{content_h}</b>, then centred on a <b>960×960</b> canvas with 114-grey.
-    Padding: x={pad_x}px, y={pad_y}px (total, split evenly).</p>
-    <div class="metrics">
-      <span class="metric"><span class="mv">{esc(before['width'])}×{esc(before['height'])}</span><span class="ml">original</span></span>
-      <span class="metric"><span class="mv">{content_w}×{content_h}</span><span class="ml">after scale</span></span>
-      <span class="metric"><span class="mv">{pad_x} / {pad_y}</span><span class="ml">pad x / y (px)</span></span>
-    </div>
-    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
-    coordinates do not change.</p>
+    <p>Original <b>{esc(ow)}×{esc(oh)}</b> → resized <b>{esc(rw)}×{esc(rh)}</b>
+    (scale {scale:.3f}) → letterboxed <b>960×960</b> (pad x={pad_x}, y={pad_y}) →
+    normalized <b>3×960×960 float32 [0,1]</b>.</p>
+    <p class="small">Stage 4 is the float tensor displayed by multiplying by 255; the network
+    sees [0,1]. It is intentionally visually identical to stage 3 — normalization is a
+    representation change, not an enhancement.</p>
   </figcaption>
 </figure>""")
-        lb_rows.append(f"""
-<tr><td><a href="#lb-{esc(sid)}">{esc(sample['condition'])}</a></td>
-<td class="num">{esc(before['width'])}×{esc(before['height'])}</td>
-<td class="num">{content_w}×{content_h}</td><td class="num">960×960</td>
-<td class="num">{scale:.3f}</td><td class="num">{pad_x} / {pad_y}</td></tr>""")
+        pipeline_rows.append(f"""
+<tr><td><a href="#pipeline-{esc(sid)}">{esc(sample['condition'])}</a></td>
+<td class="num">{esc(ow)}×{esc(oh)}</td><td class="num">{esc(rw)}×{esc(rh)}</td>
+<td class="num">{scale:.3f}</td><td class="num">{pad_x} / {pad_y}</td>
+<td class="num">960×960</td></tr>""")
+        norm_rows.append(f"""
+<tr><td><a href="#pipeline-{esc(sid)}">{esc(sample['condition'])}</a></td>
+<td class="num">{esc(st['tensor_shape'])}<br>{esc(st['dtype_before'])} → {esc(st['dtype_after'])}</td>
+<td class="num">B {float(st['bgr_mean_b']):.1f}±{float(st['bgr_std_b']):.1f}
+ · G {float(st['bgr_mean_g']):.1f}±{float(st['bgr_std_g']):.1f}
+ · R {float(st['bgr_mean_r']):.1f}±{float(st['bgr_std_r']):.1f}</td>
+<td class="num">R {float(st['rgb_mean_r']):.3f}±{float(st['rgb_std_r']):.3f}
+ · G {float(st['rgb_mean_g']):.3f}±{float(st['rgb_std_g']):.3f}
+ · B {float(st['rgb_mean_b']):.3f}±{float(st['rgb_std_b']):.3f}</td>
+<td class="num">{esc(st['roundtrip_max_diff'])}</td></tr>""")
 
     dc = config.get("dataset_counts", {})
     count_rows = []
@@ -1036,6 +1259,7 @@ def write_html(stats_path: str, config_path: str, checks: dict) -> str:
     params = config["params"]
     clahe_p = params["clahe"]
     lb_p = params["letterbox"]
+    norm_p = params["normalization"]
     aug_p = params["augmentation"]
     versions = config.get("versions", {})
     script = config.get("script", {})
@@ -1051,9 +1275,10 @@ def write_html(stats_path: str, config_path: str, checks: dict) -> str:
     param_rows = f"""
 <tr><td><b>CLAHE</b></td><td>OpenCV · clipLimit={esc(clahe_p['clip_limit'])} · tileGridSize={esc(clahe_p['tile_grid_size'][0])}×{esc(clahe_p['tile_grid_size'][1])} · channel={esc(clahe_p['channel'])} · applied to {esc(', '.join(clahe_p['applied_to']))}</td></tr>
 <tr><td><b>Letterbox</b></td><td>Ultralytics LetterBox · new_shape={esc(lb_p['new_shape'])} · padding_value={esc(lb_p['padding_value'])} · interpolation={esc(lb_p['interpolation'])} · stride={esc(lb_p['stride'])} · scaleup={esc(lb_p['scaleup'])} · center={esc(lb_p['center'])}</td></tr>
+<tr><td><b>Normalization</b></td><td>{esc(norm_p['color_order'])} · {esc(norm_p['layout'])} · dtype={esc(norm_p['dtype'])} · scale={esc(norm_p['scale'])} · range={esc(norm_p['range'][0])}–{esc(norm_p['range'][1])}</td></tr>
 <tr><td><b>Augmentation</b></td><td>hsv_h={esc(aug_p['hsv_h'])} · hsv_s={esc(aug_p['hsv_s'])} · hsv_v={esc(aug_p['hsv_v'])} · degrees={esc(aug_p['degrees'])} · translate={esc(aug_p['translate'])} · scale={esc(aug_p['scale'])} · fliplr={esc(aug_p['fliplr'])} · mosaic={esc(aug_p['mosaic'])} · mixup={esc(aug_p['mixup'])}</td></tr>
 <tr><td><b>JPEG output</b></td><td>quality={esc(params['jpeg_quality'])} (evidence figures) · derived images quality={esc(params['jpeg_quality'])}</td></tr>
-<tr><td><b>Random seed</b></td><td>{esc(config.get('seed'))} (augmentation illustration only; CLAHE and letterbox are deterministic)</td></tr>"""
+<tr><td><b>Random seed</b></td><td>{esc(config.get('seed'))} (augmentation illustration only; CLAHE, resize, letterbox and normalize are deterministic)</td></tr>"""
 
     version_rows = "".join(
         f'<tr><td>{esc(k)}</td><td class="num">{esc(v)}</td></tr>'
@@ -1140,7 +1365,7 @@ pre code{font-family:var(--mono)}
 <nav class="nav"><div class="wrap">
   <span class="brand">Campus Parking Detection</span>
   <div class="links">
-    <a href="#overview">Overview</a><a href="#clahe">CLAHE</a><a href="#letterbox">Letterbox</a>
+    <a href="#overview">Overview</a><a href="#clahe">CLAHE</a><a href="#letterbox">Resize & normalize</a>
     <a href="#augmentation">Augmentation</a><a href="#numbers">Numbers</a><a href="#reproduce">Reproduce</a>
   </div>
 </div></nav>
@@ -1159,8 +1384,9 @@ pre code{font-family:var(--mono)}
     <span class="chip mono">seed 0</span>
   </div>
   <div class="note green"><b class="t">Short version</b> CLAHE is deterministic offline enhancement
-  for E3/E5; letterbox/normalise is the deterministic input pipeline for every run; augmentation is
-  the stochastic E4/E5 change. The labels are identical in every case — only pixels change.</div>
+  for E3/E5; resize, letterbox and normalize are the deterministic input pipeline for every run;
+  augmentation is the stochastic E4/E5 change. The labels are identical in every case — only
+  pixels change.</div>
 </div></header>
 
 <main class="wrap">
@@ -1172,16 +1398,18 @@ pre code{font-family:var(--mono)}
   <div class="flow">
     <div class="fbox"><h4>Raw frame</h4><p>dataset_final/</p></div><div class="arr">→</div>
     <div class="fbox tint"><h4>CLAHE</h4><p>E3/E5 only · offline</p></div><div class="arr">→</div>
-    <div class="fbox"><h4>Letterbox</h4><p>960×960 · pad 114</p></div><div class="arr">→</div>
-    <div class="fbox"><h4>Normalise</h4><p>BGR→RGB · /255</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Resize</h4><p>long side 960</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Letterbox</h4><p>pad to 960×960</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Normalize</h4><p>RGB · /255</p></div><div class="arr">→</div>
     <div class="fbox good"><h4>Model</h4><p>YOLOv8s / YOLO11s</p></div>
   </div>
   <div class="grid3">
     <div class="card"><h3>CLAHE — deterministic</h3><p>Offline enhancement on the LAB L channel.
     Same input, same output; applied to train, val and test. E3 and E5 read the CLAHE copy;
     E1/E2/E4 read the original.</p></div>
-    <div class="card"><h3>Letterbox — deterministic</h3><p>Resize the long side to 960, pad the
-    short side with grey 114, centre. Boxes are remapped; normalized YOLO labels are unchanged.</p></div>
+    <div class="card"><h3>Resize + letterbox + normalize — deterministic</h3><p>Long side to 960,
+    pad the short side with grey 114 to 960×960, then BGR→RGB, HWC→CHW and /255. Boxes are
+    remapped; normalized YOLO labels are unchanged.</p></div>
     <div class="card"><h3>Augmentation — stochastic</h3><p>HSV, rotation, translation, scale and
     horizontal flip, sampled every epoch. The grid is a fixed-seed illustration, not a single
     before/after pair.</p></div>
@@ -1212,14 +1440,42 @@ pre code{font-family:var(--mono)}
 </section>
 
 <section id="letterbox">
-  <div class="sechead"><h2>3 · Letterbox — before vs after</h2>
-  <p>YOLO needs a fixed-size tensor. The long side is resized to 960, the short side is padded
-  symmetrically with grey <code class="inline">114</code>, and the result is 960×960. Boxes are
-  remapped to the new geometry; the normalized labels are unchanged.</p></div>
-  {''.join(lb_cards)}
-  <div class="note blue"><b class="t">Why the grey bands are expected</b> A 1000×750 CNR frame
-  becomes 960×720 with 120px of padding top and bottom. A 4000×3000 GoPro frame becomes 960×720
-  with the same padding, but a much smaller scale (0.240). The boxes stay on the bays in both cases.</div>
+  <div class="sechead"><h2>3 · Resize → letterbox → normalize</h2>
+  <p>Three distinct steps. <b>Resize</b> scales the long side to 960 while keeping the aspect
+  ratio. <b>Letterbox</b> pads the short side to 960×960 with grey <code class="inline">114</code>,
+  centred. <b>Normalize</b> converts BGR→RGB, HWC→CHW and scales to float32 [0,1]. Only the first
+  two change the visible geometry; normalization is a representation change.</p></div>
+  <div class="flow">
+    <div class="fbox"><h4>1 · Original</h4><p>1000×750 or 4000×3000</p></div><div class="arr">→</div>
+    <div class="fbox tint"><h4>2 · Resize</h4><p>long side 960 · aspect kept</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>3 · Letterbox</h4><p>960×960 · grey 114 pad</p></div><div class="arr">→</div>
+    <div class="fbox good"><h4>4 · Normalize</h4><p>RGB · CHW · float32 [0,1]</p></div>
+  </div>
+  {''.join(pipeline_cards)}
+  <div class="tblwrap"><table>
+    <tr><th>Sample</th><th>Original</th><th>After resize</th><th>Scale</th>
+    <th>Pad x / y (px)</th><th>Letterbox</th></tr>
+    {''.join(pipeline_rows)}
+  </table></div>
+  <figure class="shot">
+    <img src="normalize/normalize_comparison.jpg" alt="Normalization before/after with histograms" loading="lazy">
+    <figcaption><div class="fighead"><h3>Normalization evidence</h3><span class="tag">representative</span></div>
+    <p>Left: the letterboxed uint8 BGR image. Right: the same tensor after RGB conversion and
+    division by 255, displayed by multiplying back by 255. The network sees floats in [0,1].</p>
+    <p class="small">The histograms overlap because normalization is a linear rescaling; the
+    round-trip check is in the table below. The same operation applies to all four samples.</p>
+    </figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <tr><th>Sample</th><th>Tensor</th><th>Before — BGR 0–255 (mean ± std)</th>
+    <th>After — RGB 0–1 (mean ± std)</th><th>Round-trip max |diff|</th></tr>
+    {''.join(norm_rows)}
+  </table></div>
+  <p class="small">Means are over the full 960×960 canvas, including the grey letterbox padding.</p>
+  <div class="note blue"><b class="t">Why stage 4 looks like stage 3</b> Normalization is a
+  representation change, not an enhancement. The tensor is float32 in [0,1], but scaling it
+  back by 255 reproduces the letterboxed image (round-trip diff 0). The evidence is the
+  shape/dtype/range and the per-channel statistics, not a visual difference.</div>
 </section>
 
 <section id="augmentation">
@@ -1277,11 +1533,6 @@ pre code{font-family:var(--mono)}
     <tr><th>Sample</th><th>Split</th><th>Boxes</th><th>L mean before → after</th>
     <th>L std before → after</th><th>Entropy before → after</th></tr>
     {''.join(clahe_rows)}
-  </table></div>
-  <div class="tblwrap"><table>
-    <tr><th>Letterbox sample</th><th>Original</th><th>After scale</th><th>Canvas</th>
-    <th>Scale</th><th>Pad x / y (px)</th></tr>
-    {''.join(lb_rows)}
   </table></div>
 </section>
 
@@ -1384,7 +1635,7 @@ def main() -> None:
         return
 
     print("\nexporting evidence to docs/preprocessing/ ...")
-    for sub in ("clahe", "letterbox", "augmentation"):
+    for sub in ("clahe", "letterbox", "pipeline", "normalize", "augmentation"):
         (EVIDENCE / sub).mkdir(parents=True, exist_ok=True)
         for old in (EVIDENCE / sub).glob("*"):
             if old.suffix.lower() in {".png", ".jpg"}:
@@ -1394,9 +1645,12 @@ def main() -> None:
         figures.append(save_comparison(s))
     for s in samples[:4]:
         figures.append(save_letterbox(s))
+        figures.append(save_pipeline(s))
+    figures.append(save_normalize_comparison(samples[0]))
     figures.append(save_augmentation_grid(samples[0]))
 
     stats_path = write_stats(samples)
+    norm_stats_path = write_normalization_stats(samples)
     config_path = write_config(samples, checks, build, figures)
     readme_path = write_readme()
     html_path = write_html(stats_path, config_path, checks)
@@ -1405,6 +1659,7 @@ def main() -> None:
     for f in figures:
         print("  ", f)
     print("  ", stats_path)
+    print("  ", norm_stats_path)
     print("  ", config_path)
     print("  ", readme_path)
     print("  ", html_path)

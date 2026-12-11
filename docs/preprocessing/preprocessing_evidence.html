@@ -76,13 +76,13 @@ pre code{font-family:var(--mono)}
 <nav class="nav"><div class="wrap">
   <span class="brand">Campus Parking Detection</span>
   <div class="links">
-    <a href="#overview">Overview</a><a href="#clahe">CLAHE</a><a href="#letterbox">Letterbox</a>
+    <a href="#overview">Overview</a><a href="#clahe">CLAHE</a><a href="#letterbox">Resize & normalize</a>
     <a href="#augmentation">Augmentation</a><a href="#numbers">Numbers</a><a href="#reproduce">Reproduce</a>
   </div>
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div class="kicker">E3/E5 · preprocessing evidence · generated 2026-12-11T20:32:33</div>
+  <div class="kicker">E3/E5 · preprocessing evidence · generated 2026-12-11T21:16:18</div>
   <h1>Image preprocessing — before vs after</h1>
   <p class="lead">What CLAHE, letterbox and the declared augmentation do to the frames, with the
   exact parameters and the numbers behind the pictures. Every comparison uses the same frame,
@@ -95,8 +95,9 @@ pre code{font-family:var(--mono)}
     <span class="chip mono">seed 0</span>
   </div>
   <div class="note green"><b class="t">Short version</b> CLAHE is deterministic offline enhancement
-  for E3/E5; letterbox/normalise is the deterministic input pipeline for every run; augmentation is
-  the stochastic E4/E5 change. The labels are identical in every case — only pixels change.</div>
+  for E3/E5; resize, letterbox and normalize are the deterministic input pipeline for every run;
+  augmentation is the stochastic E4/E5 change. The labels are identical in every case — only
+  pixels change.</div>
 </div></header>
 
 <main class="wrap">
@@ -108,16 +109,18 @@ pre code{font-family:var(--mono)}
   <div class="flow">
     <div class="fbox"><h4>Raw frame</h4><p>dataset_final/</p></div><div class="arr">→</div>
     <div class="fbox tint"><h4>CLAHE</h4><p>E3/E5 only · offline</p></div><div class="arr">→</div>
-    <div class="fbox"><h4>Letterbox</h4><p>960×960 · pad 114</p></div><div class="arr">→</div>
-    <div class="fbox"><h4>Normalise</h4><p>BGR→RGB · /255</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Resize</h4><p>long side 960</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Letterbox</h4><p>pad to 960×960</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>Normalize</h4><p>RGB · /255</p></div><div class="arr">→</div>
     <div class="fbox good"><h4>Model</h4><p>YOLOv8s / YOLO11s</p></div>
   </div>
   <div class="grid3">
     <div class="card"><h3>CLAHE — deterministic</h3><p>Offline enhancement on the LAB L channel.
     Same input, same output; applied to train, val and test. E3 and E5 read the CLAHE copy;
     E1/E2/E4 read the original.</p></div>
-    <div class="card"><h3>Letterbox — deterministic</h3><p>Resize the long side to 960, pad the
-    short side with grey 114, centre. Boxes are remapped; normalized YOLO labels are unchanged.</p></div>
+    <div class="card"><h3>Resize + letterbox + normalize — deterministic</h3><p>Long side to 960,
+    pad the short side with grey 114 to 960×960, then BGR→RGB, HWC→CHW and /255. Boxes are
+    remapped; normalized YOLO labels are unchanged.</p></div>
     <div class="card"><h3>Augmentation — stochastic</h3><p>HSV, rotation, translation, scale and
     horizontal flip, sampled every epoch. The grid is a fixed-seed illustration, not a single
     before/after pair.</p></div>
@@ -267,86 +270,150 @@ pre code{font-family:var(--mono)}
 </section>
 
 <section id="letterbox">
-  <div class="sechead"><h2>3 · Letterbox — before vs after</h2>
-  <p>YOLO needs a fixed-size tensor. The long side is resized to 960, the short side is padded
-  symmetrically with grey <code class="inline">114</code>, and the result is 960×960. Boxes are
-  remapped to the new geometry; the normalized labels are unchanged.</p></div>
+  <div class="sechead"><h2>3 · Resize → letterbox → normalize</h2>
+  <p>Three distinct steps. <b>Resize</b> scales the long side to 960 while keeping the aspect
+  ratio. <b>Letterbox</b> pads the short side to 960×960 with grey <code class="inline">114</code>,
+  centred. <b>Normalize</b> converts BGR→RGB, HWC→CHW and scales to float32 [0,1]. Only the first
+  two change the visible geometry; normalization is a representation change.</p></div>
+  <div class="flow">
+    <div class="fbox"><h4>1 · Original</h4><p>1000×750 or 4000×3000</p></div><div class="arr">→</div>
+    <div class="fbox tint"><h4>2 · Resize</h4><p>long side 960 · aspect kept</p></div><div class="arr">→</div>
+    <div class="fbox"><h4>3 · Letterbox</h4><p>960×960 · grey 114 pad</p></div><div class="arr">→</div>
+    <div class="fbox good"><h4>4 · Normalize</h4><p>RGB · CHW · float32 [0,1]</p></div>
+  </div>
   
-<figure class="shot" id="lb-cnr_test_sunny">
-  <img src="letterbox/cnr_test_sunny_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · SUNNY · test · camera 4" loading="lazy">
+<figure class="shot" id="pipeline-cnr_test_sunny">
+  <img src="pipeline/cnr_test_sunny_pipeline.jpg" alt="Resize, letterbox and normalize stages — CNR-EXT · SUNNY · test · camera 4" loading="lazy">
   <figcaption>
     <div class="fighead"><h3>CNR-EXT · SUNNY · test · camera 4</h3>
-      <span class="tag">scale 0.960</span></div>
+      <span class="tag">4 stages</span></div>
     <p class="file"><code>0000006_SUNNY_2016-01-16_camera4_2016-01-16_1437.jpg</code></p>
-    <p>Original <b>1000×750</b> → resized to
-    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
-    Padding: x=0px, y=240px (total, split evenly).</p>
-    <div class="metrics">
-      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
-      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
-      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
-    </div>
-    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
-    coordinates do not change.</p>
+    <p>Original <b>1000×750</b> → resized <b>960×720</b>
+    (scale 0.960) → letterboxed <b>960×960</b> (pad x=0+0, y=120+120) →
+    normalized <b>3×960×960 float32 [0,1]</b>.</p>
+    <p class="small">Stage 4 is the float tensor displayed by multiplying by 255; the network
+    sees [0,1]. It is intentionally visually identical to stage 3 — normalization is a
+    representation change, not an enhancement.</p>
   </figcaption>
 </figure>
-<figure class="shot" id="lb-cnr_test_overcast">
-  <img src="letterbox/cnr_test_overcast_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · OVERCAST · test · camera 2" loading="lazy">
+<figure class="shot" id="pipeline-cnr_test_overcast">
+  <img src="pipeline/cnr_test_overcast_pipeline.jpg" alt="Resize, letterbox and normalize stages — CNR-EXT · OVERCAST · test · camera 2" loading="lazy">
   <figcaption>
     <div class="fighead"><h3>CNR-EXT · OVERCAST · test · camera 2</h3>
-      <span class="tag">scale 0.960</span></div>
+      <span class="tag">4 stages</span></div>
     <p class="file"><code>0000008_OVERCAST_2015-11-25_camera2_2015-11-25_1314.jpg</code></p>
-    <p>Original <b>1000×750</b> → resized to
-    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
-    Padding: x=0px, y=240px (total, split evenly).</p>
-    <div class="metrics">
-      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
-      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
-      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
-    </div>
-    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
-    coordinates do not change.</p>
+    <p>Original <b>1000×750</b> → resized <b>960×720</b>
+    (scale 0.960) → letterboxed <b>960×960</b> (pad x=0+0, y=120+120) →
+    normalized <b>3×960×960 float32 [0,1]</b>.</p>
+    <p class="small">Stage 4 is the float tensor displayed by multiplying by 255; the network
+    sees [0,1]. It is intentionally visually identical to stage 3 — normalization is a
+    representation change, not an enhancement.</p>
   </figcaption>
 </figure>
-<figure class="shot" id="lb-cnr_test_rainy">
-  <img src="letterbox/cnr_test_rainy_letterbox.jpg" alt="Letterbox before/after — CNR-EXT · RAINY · test · camera 9" loading="lazy">
+<figure class="shot" id="pipeline-cnr_test_rainy">
+  <img src="pipeline/cnr_test_rainy_pipeline.jpg" alt="Resize, letterbox and normalize stages — CNR-EXT · RAINY · test · camera 9" loading="lazy">
   <figcaption>
     <div class="fighead"><h3>CNR-EXT · RAINY · test · camera 9</h3>
-      <span class="tag">scale 0.960</span></div>
+      <span class="tag">4 stages</span></div>
     <p class="file"><code>0000021_RAINY_2016-02-12_camera9_2016-02-12_1042.jpg</code></p>
-    <p>Original <b>1000×750</b> → resized to
-    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
-    Padding: x=0px, y=240px (total, split evenly).</p>
-    <div class="metrics">
-      <span class="metric"><span class="mv">1000×750</span><span class="ml">original</span></span>
-      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
-      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
-    </div>
-    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
-    coordinates do not change.</p>
+    <p>Original <b>1000×750</b> → resized <b>960×720</b>
+    (scale 0.960) → letterboxed <b>960×960</b> (pad x=0+0, y=120+120) →
+    normalized <b>3×960×960 float32 [0,1]</b>.</p>
+    <p class="small">Stage 4 is the float tensor displayed by multiplying by 255; the network
+    sees [0,1]. It is intentionally visually identical to stage 3 — normalization is a
+    representation change, not an enhancement.</p>
   </figcaption>
 </figure>
-<figure class="shot" id="lb-acpds_test">
-  <img src="letterbox/acpds_test_letterbox.jpg" alt="Letterbox before/after — ACPDS · GoPro · test" loading="lazy">
+<figure class="shot" id="pipeline-acpds_test">
+  <img src="pipeline/acpds_test_pipeline.jpg" alt="Resize, letterbox and normalize stages — ACPDS · GoPro · test" loading="lazy">
   <figcaption>
     <div class="fighead"><h3>ACPDS · GoPro · test</h3>
-      <span class="tag">scale 0.240</span></div>
+      <span class="tag">4 stages</span></div>
     <p class="file"><code>GOPR6536.jpg</code></p>
-    <p>Original <b>4000×3000</b> → resized to
-    <b>960×720</b>, then centred on a <b>960×960</b> canvas with 114-grey.
-    Padding: x=0px, y=240px (total, split evenly).</p>
-    <div class="metrics">
-      <span class="metric"><span class="mv">4000×3000</span><span class="ml">original</span></span>
-      <span class="metric"><span class="mv">960×720</span><span class="ml">after scale</span></span>
-      <span class="metric"><span class="mv">0 / 240</span><span class="ml">pad x / y (px)</span></span>
-    </div>
-    <p class="small">Boxes are remapped to the letterboxed frame; the normalized YOLO label
-    coordinates do not change.</p>
+    <p>Original <b>4000×3000</b> → resized <b>960×720</b>
+    (scale 0.240) → letterboxed <b>960×960</b> (pad x=0+0, y=120+120) →
+    normalized <b>3×960×960 float32 [0,1]</b>.</p>
+    <p class="small">Stage 4 is the float tensor displayed by multiplying by 255; the network
+    sees [0,1]. It is intentionally visually identical to stage 3 — normalization is a
+    representation change, not an enhancement.</p>
   </figcaption>
 </figure>
-  <div class="note blue"><b class="t">Why the grey bands are expected</b> A 1000×750 CNR frame
-  becomes 960×720 with 120px of padding top and bottom. A 4000×3000 GoPro frame becomes 960×720
-  with the same padding, but a much smaller scale (0.240). The boxes stay on the bays in both cases.</div>
+  <div class="tblwrap"><table>
+    <tr><th>Sample</th><th>Original</th><th>After resize</th><th>Scale</th>
+    <th>Pad x / y (px)</th><th>Letterbox</th></tr>
+    
+<tr><td><a href="#pipeline-cnr_test_sunny">CNR-EXT · SUNNY · test · camera 4</a></td>
+<td class="num">1000×750</td><td class="num">960×720</td>
+<td class="num">0.960</td><td class="num">0+0 / 120+120</td>
+<td class="num">960×960</td></tr>
+<tr><td><a href="#pipeline-cnr_test_overcast">CNR-EXT · OVERCAST · test · camera 2</a></td>
+<td class="num">1000×750</td><td class="num">960×720</td>
+<td class="num">0.960</td><td class="num">0+0 / 120+120</td>
+<td class="num">960×960</td></tr>
+<tr><td><a href="#pipeline-cnr_test_rainy">CNR-EXT · RAINY · test · camera 9</a></td>
+<td class="num">1000×750</td><td class="num">960×720</td>
+<td class="num">0.960</td><td class="num">0+0 / 120+120</td>
+<td class="num">960×960</td></tr>
+<tr><td><a href="#pipeline-acpds_test">ACPDS · GoPro · test</a></td>
+<td class="num">4000×3000</td><td class="num">960×720</td>
+<td class="num">0.240</td><td class="num">0+0 / 120+120</td>
+<td class="num">960×960</td></tr>
+  </table></div>
+  <figure class="shot">
+    <img src="normalize/normalize_comparison.jpg" alt="Normalization before/after with histograms" loading="lazy">
+    <figcaption><div class="fighead"><h3>Normalization evidence</h3><span class="tag">representative</span></div>
+    <p>Left: the letterboxed uint8 BGR image. Right: the same tensor after RGB conversion and
+    division by 255, displayed by multiplying back by 255. The network sees floats in [0,1].</p>
+    <p class="small">The histograms overlap because normalization is a linear rescaling; the
+    round-trip check is in the table below. The same operation applies to all four samples.</p>
+    </figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <tr><th>Sample</th><th>Tensor</th><th>Before — BGR 0–255 (mean ± std)</th>
+    <th>After — RGB 0–1 (mean ± std)</th><th>Round-trip max |diff|</th></tr>
+    
+<tr><td><a href="#pipeline-cnr_test_sunny">CNR-EXT · SUNNY · test · camera 4</a></td>
+<td class="num">3x960x960<br>uint8 → float32</td>
+<td class="num">B 78.0±34.6
+ · G 111.7±23.6
+ · R 112.2±25.9</td>
+<td class="num">R 0.440±0.101
+ · G 0.438±0.093
+ · B 0.306±0.136</td>
+<td class="num">0</td></tr>
+<tr><td><a href="#pipeline-cnr_test_overcast">CNR-EXT · OVERCAST · test · camera 2</a></td>
+<td class="num">3x960x960<br>uint8 → float32</td>
+<td class="num">B 97.7±41.6
+ · G 108.3±36.2
+ · R 107.0±36.0</td>
+<td class="num">R 0.420±0.141
+ · G 0.425±0.142
+ · B 0.383±0.163</td>
+<td class="num">0</td></tr>
+<tr><td><a href="#pipeline-cnr_test_rainy">CNR-EXT · RAINY · test · camera 9</a></td>
+<td class="num">3x960x960<br>uint8 → float32</td>
+<td class="num">B 105.7±38.0
+ · G 117.7±34.1
+ · R 114.5±33.1</td>
+<td class="num">R 0.449±0.130
+ · G 0.462±0.134
+ · B 0.415±0.149</td>
+<td class="num">0</td></tr>
+<tr><td><a href="#pipeline-acpds_test">ACPDS · GoPro · test</a></td>
+<td class="num">3x960x960<br>uint8 → float32</td>
+<td class="num">B 118.6±43.2
+ · G 119.3±42.4
+ · R 118.4±42.6</td>
+<td class="num">R 0.464±0.167
+ · G 0.468±0.166
+ · B 0.465±0.169</td>
+<td class="num">0</td></tr>
+  </table></div>
+  <p class="small">Means are over the full 960×960 canvas, including the grey letterbox padding.</p>
+  <div class="note blue"><b class="t">Why stage 4 looks like stage 3</b> Normalization is a
+  representation change, not an enhancement. The tensor is float32 in [0,1], but scaling it
+  back by 255 reproduces the letterboxed image (round-trip diff 0). The evidence is the
+  shape/dtype/range and the per-channel statistics, not a visual difference.</div>
 </section>
 
 <section id="augmentation">
@@ -450,27 +517,6 @@ pre code{font-family:var(--mono)}
 <td class="num">53.5 → 63.9 <span class="delta up">+10.4</span></td>
 <td class="num">7.48 → 7.81 <span class="delta up">+0.3</span></td></tr>
   </table></div>
-  <div class="tblwrap"><table>
-    <tr><th>Letterbox sample</th><th>Original</th><th>After scale</th><th>Canvas</th>
-    <th>Scale</th><th>Pad x / y (px)</th></tr>
-    
-<tr><td><a href="#lb-cnr_test_sunny">CNR-EXT · SUNNY · test · camera 4</a></td>
-<td class="num">1000×750</td>
-<td class="num">960×720</td><td class="num">960×960</td>
-<td class="num">0.960</td><td class="num">0 / 240</td></tr>
-<tr><td><a href="#lb-cnr_test_overcast">CNR-EXT · OVERCAST · test · camera 2</a></td>
-<td class="num">1000×750</td>
-<td class="num">960×720</td><td class="num">960×960</td>
-<td class="num">0.960</td><td class="num">0 / 240</td></tr>
-<tr><td><a href="#lb-cnr_test_rainy">CNR-EXT · RAINY · test · camera 9</a></td>
-<td class="num">1000×750</td>
-<td class="num">960×720</td><td class="num">960×960</td>
-<td class="num">0.960</td><td class="num">0 / 240</td></tr>
-<tr><td><a href="#lb-acpds_test">ACPDS · GoPro · test</a></td>
-<td class="num">4000×3000</td>
-<td class="num">960×720</td><td class="num">960×960</td>
-<td class="num">0.240</td><td class="num">0 / 240</td></tr>
-  </table></div>
 </section>
 
 <section id="reproduce">
@@ -486,9 +532,10 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset</cod
     
 <tr><td><b>CLAHE</b></td><td>OpenCV · clipLimit=2.0 · tileGridSize=8×8 · channel=LAB L · applied to train, val, test</td></tr>
 <tr><td><b>Letterbox</b></td><td>Ultralytics LetterBox · new_shape=960 · padding_value=114 · interpolation=INTER_LINEAR · stride=32 · scaleup=True · center=True</td></tr>
+<tr><td><b>Normalization</b></td><td>BGR -&gt; RGB · HWC -&gt; CHW · dtype=float32 · scale=1/255 · range=0.0–1.0</td></tr>
 <tr><td><b>Augmentation</b></td><td>hsv_h=0.015 · hsv_s=0.7 · hsv_v=0.4 · degrees=10.0 · translate=0.1 · scale=0.5 · fliplr=0.5 · mosaic=0.0 · mixup=0.0</td></tr>
 <tr><td><b>JPEG output</b></td><td>quality=90 (evidence figures) · derived images quality=90</td></tr>
-<tr><td><b>Random seed</b></td><td>0 (augmentation illustration only; CLAHE and letterbox are deterministic)</td></tr>
+<tr><td><b>Random seed</b></td><td>0 (augmentation illustration only; CLAHE, resize, letterbox and normalize are deterministic)</td></tr>
   </table></div>
   <div class="tblwrap"><table>
     <tr><th>Library</th><th>Version</th></tr>
@@ -497,9 +544,9 @@ python3 scripts/preprocess_clahe.py --force   # rebuild the derived dataset</cod
   <div class="card" style="margin-top:14px">
     <dl class="kv">
       <dt>Script</dt><dd>scripts/preprocess_clahe.py</dd>
-      <dt>Script SHA-256</dt><dd>5208c37d283284a419bb50d644e6c32eb38ed250799f6a9dd4c61be28c3ad85e</dd>
-      <dt>Git commit</dt><dd>93f4aa10b6403836483746cec10894437ae50373 <span class="tag warn">uncommitted at generation</span></dd>
-      <dt>Generated</dt><dd>2026-12-11T20:32:33</dd>
+      <dt>Script SHA-256</dt><dd>e2f640c11c2b437a0429cab7504f55610b1fbbbdfbce8422e941e256b8c190cd</dd>
+      <dt>Git commit</dt><dd>000943c360890ceb3549ea83d0ac6531154cd2e5 <span class="tag warn">uncommitted at generation</span></dd>
+      <dt>Generated</dt><dd>2026-12-11T21:16:18</dd>
       <dt>Build</dt><dd>verified existing tree · 4374 images</dd>
     </dl>
   </div>
