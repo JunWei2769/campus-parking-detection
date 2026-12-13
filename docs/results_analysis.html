@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results &amp; analysis — 8-experiment factorial study</title>
+<style>
+:root{
+  --ink:#13202f; --muted:#5d6b7e; --bg:#eef2f7; --card:#fff; --line:#dbe3ee;
+  --blue:#2563eb; --teal:#0f766e; --green:#16a34a; --red:#dc2626; --amber:#b45309;
+  --violet:#7c3aed; --soft:#f8fafc; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px -20px rgba(15,23,42,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{line-height:1.2;margin:0}
+h2{font-size:30px;letter-spacing:-.02em;margin-bottom:10px}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.small{font-size:12.5px}
+.nav{position:sticky;top:0;z-index:20;background:rgba(238,242,247,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:14px;height:54px}
+.brand{font-weight:800;font-size:13.5px;white-space:nowrap;letter-spacing:-.01em}
+.brand span{color:var(--teal)}
+.navlinks{display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{color:var(--muted);font-size:12.3px;font-weight:700;padding:5px 8px;border-radius:7px;white-space:nowrap}
+.navlinks a:hover,.navlinks a.active{color:var(--ink);background:#e2e8f0;text-decoration:none}
+.hero{padding:56px 0 34px;background:
+  radial-gradient(820px 330px at 10% -12%,rgba(37,99,235,.12),transparent 62%),
+  radial-gradient(700px 320px at 92% 0%,rgba(15,118,110,.12),transparent 62%)}
+.kicker{color:var(--teal);text-transform:uppercase;letter-spacing:.1em;font-size:11.5px;font-weight:800;margin-bottom:12px}
+h1{font-size:clamp(31px,4.4vw,47px);letter-spacing:-.035em;line-height:1.08;max-width:870px;margin-bottom:16px}
+h1 em{font-style:normal;color:var(--teal)}
+.lead{max-width:790px;font-size:16.5px;color:#334155;margin:0 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 24px}
+.chip{background:#e2e8f0;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;color:#334155;white-space:nowrap}
+.chip.teal{background:#ccfbf1;color:#115e59}
+.chip.blue{background:#dbeafe;color:#1e40af}
+.chip.violet{background:#ede9fe;color:#5b21b6}
+.chip.amber{background:#fef3c7;color:#92400e}
+.chip.green{background:#dcfce7;color:#166534}
+.chip.red{background:#fee2e2;color:#991b1b}
+.chip.mono{font-family:var(--mono);font-weight:600}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent,var(--blue))}
+.stat .k{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.stat .v{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:0}
+.stat .s{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.4}
+section{padding:46px 0 0;scroll-margin-top:70px}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--teal);font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
+.eyebrow .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#ccfbf1;color:#115e59;font-size:11px;letter-spacing:0}
+.sectionlead{max-width:830px;color:#334155;margin:0 0 18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:var(--shadow)}
+.card h3{margin-bottom:7px}
+.card p:last-child{margin-bottom:0}
+.finding{position:relative;padding-top:18px}
+.finding .fnum{position:absolute;top:14px;right:16px;font-size:34px;font-weight:800;color:#e8eef7;letter-spacing:-.05em;line-height:1}
+.finding .ftag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--teal);margin-bottom:7px}
+.finding p{font-size:14px;color:#334155}
+.callout{border:1px solid var(--line);background:var(--soft);border-radius:13px;padding:14px 16px;font-size:13.5px;color:#334155}
+.callout.info{border-color:#bfdbfe;background:#eff6ff}
+.callout.good{border-color:#bbf7d0;background:#f0fdf4}
+.callout.warn{border-color:#fde68a;background:#fffbeb}
+.callout.bad{border-color:#fecaca;background:#fef2f2}
+.callout b{color:var(--ink)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#f8fafc;color:#475569;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.strong{font-weight:800}
+.best-row{background:#f0fdfa!important;box-shadow:inset 3px 0 0 var(--teal)}
+.rank{color:var(--muted);font-weight:800;width:34px;text-align:center}
+.rank.top{color:var(--teal)}
+.run-cell{min-width:0}
+.run-id{display:block;font-weight:800;letter-spacing:-.01em}
+.run-folder{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:1px}
+.run-cell .run-id{font-size:13px}
+.run-cell .model-tag{display:inline-block;font-size:9.5px;padding:0 6px;margin-top:1px;line-height:1.6}
+.config-flags{display:inline-flex;gap:3px;flex-wrap:wrap}
+.config-flags .flag{font-size:9.5px;padding:1px 5px;letter-spacing:.01em}
+.model-tag{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.model-tag.m8{background:#dbeafe;color:#1e40af}
+.model-tag.m11{background:#ede9fe;color:#5b21b6}
+.flag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em}
+.flag.on{background:#dcfce7;color:#166534}
+.flag.off{background:#eef2f7;color:#7c8a9e}
+td.good{color:#15803d;font-weight:700}
+td.bad{color:#b91c1c;font-weight:700}
+td.mid{color:#b45309;font-weight:700}
+.table-note{font-size:12px;color:var(--muted);margin-top:8px}
+.matrix2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mblock{background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.mhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.mhead b{font-size:14.5px;letter-spacing:-.01em}
+.mhead span{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.05em;text-align:right}
+.mgrid{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px}
+.mcol{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:center;padding:0 0 2px}
+.mlabel{display:flex;align-items:center;font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.03em}
+.matrix-cell{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink);min-width:0;transition:border-color .15s,background .15s}
+.matrix-cell:hover{text-decoration:none;border-color:#94a3b8}
+.matrix-cell.best{border-color:var(--teal);background:#f0fdfa;box-shadow:0 0 0 1px var(--teal) inset}
+.mc-top{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.mc-run{font-weight:800;font-size:12px}
+.mc-star{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#115e59;background:#ccfbf1;border-radius:999px;padding:1px 5px}
+.mc-val{display:block;font-size:18.5px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:1px}
+.mc-meta{display:block;font-size:9.8px;color:var(--muted);margin-top:0}
+.matrix-note{font-size:12px;color:var(--muted);margin-top:4px}
+.details{margin-top:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--shadow)}
+.details summary{cursor:pointer;padding:14px 18px;font-weight:800;font-size:13.5px;color:#334155}
+.details summary::marker{color:var(--teal)}
+.details .inner{padding:0 18px 16px}
+.details table{font-size:12.5px}
+.details th,.details td{padding:7px 9px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;box-shadow:var(--shadow)}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.chart-title{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.chart-sub{font-size:12.5px;color:var(--muted);margin-top:2px;max-width:680px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:#eef2f7;border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.chart-host{position:relative;min-width:700px}
+.chart-host svg{display:block;width:100%;height:auto}
+.grid-line{stroke:#e8eef6;stroke-width:1}
+.grid-line.v{stroke:#f1f5f9}
+.axis-line{stroke:#cbd5e1;stroke-width:1}
+.axis-text{fill:#64748b;font-size:11px;font-family:system-ui,sans-serif}
+.axis-title{fill:#64748b;font-size:11.5px;font-weight:700;font-family:system-ui,sans-serif}
+.band-label{fill:#15803d;font-size:10.5px;font-weight:800;font-family:system-ui,sans-serif;letter-spacing:.03em}
+.series-line{fill:none;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.marker{stroke:#fff;stroke-width:1.6}
+.hover-line{stroke:#94a3b8;stroke-width:1;stroke-dasharray:3 3}
+.hover-rect{fill:transparent;cursor:crosshair}
+.chart-tip{position:absolute;top:10px;display:none;z-index:6;background:#0f172a;color:#f8fafc;border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.45;min-width:196px;box-shadow:0 10px 28px rgba(15,23,42,.32);pointer-events:none;transform:translateX(-50%)}
+.tip-head{font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#cbd5e1;margin-bottom:4px}
+.tip-row{display:flex;align-items:center;justify-content:space-between;gap:13px}
+.tip-row b{font-variant-numeric:tabular-nums}
+.tip-name{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.tip-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.legend{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:11px}
+.legend-item{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:none;font:inherit;font-size:11.8px;color:var(--ink);padding:3px 6px;border-radius:7px;cursor:pointer;line-height:1.4}
+.legend-item:hover{background:#f1f5f9}
+.legend-item.dim{opacity:.32}
+.legend-line{width:19px;height:0;border-top:2.5px solid var(--c);flex:none}
+.legend-line.dashed{border-top-style:dashed}
+.legend-item b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.legend-static .legend-item{cursor:default}
+.legend-static .legend-item:hover{background:none}
+.chart-empty{padding:40px 10px;text-align:center;color:var(--muted);font-size:13px}
+.chart-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:2px}
+.obs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:13px}
+.obs .card{padding:15px 16px}
+.obs h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin-bottom:5px}
+.obs p{font-size:12.8px;color:#334155;margin:0}
+.delta-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.delta-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.delta-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.delta-scale,.delta-row{display:grid;grid-template-columns:250px minmax(260px,1fr) 66px;gap:10px;align-items:center}
+.delta-scale{margin-top:2px}
+.delta-scale .track{position:relative;height:16px}
+.delta-scale span{position:absolute;transform:translateX(-50%);font-size:10px;color:#64748b;font-variant-numeric:tabular-nums}
+.delta-row{padding:3px 0}
+.delta-label{font-size:11.8px;line-height:1.35}
+.delta-label b{display:block;font-size:12.3px}
+.delta-label span{color:var(--muted);font-family:var(--mono);font-size:10.5px}
+.delta-track{position:relative;height:22px;background:#f8fafc;border-radius:5px;border:1px solid #edf2f8}
+.delta-zero{position:absolute;left:20%;top:-2px;bottom:-2px;width:1px;background:#94a3b8;z-index:2}
+.delta-bar{position:absolute;top:3px;height:14px;border-radius:3px}
+.delta-bar.pos{background:var(--teal)}
+.delta-bar.neg{background:var(--red)}
+.delta-bar.zero{background:#94a3b8}
+.delta-val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;font-size:12px}
+.delta-val.pos{color:#0f766e}.delta-val.neg{color:#b91c1c}.delta-val.zero{color:#64748b}
+.h2h-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:13px 0}
+.h2h-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;box-shadow:var(--shadow)}
+.h2h-stat b{display:block;font-size:21px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.h2h-stat span{display:block;font-size:11px;color:var(--muted);line-height:1.35;margin-top:2px}
+.split{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;align-items:start}
+.split>*{min-width:0}
+.decision{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.pick.primary{border-color:#99f6e4;box-shadow:0 0 0 1px #99f6e4 inset,var(--shadow)}
+.pick .ptag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#ccfbf1;color:#115e59;margin-bottom:8px}
+.pick.secondary .ptag{background:#e2e8f0;color:#475569}
+.pick h3{font-size:19px;margin-bottom:2px}
+.pick .path{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:10px;word-break:break-all}
+.pick .big{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;margin:8px 0 2px}
+.pick .big span{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:0}
+.pick ul{margin:8px 0 0;padding-left:17px;font-size:12.8px;color:#334155}
+.pick li{margin-bottom:3px}
+.caveats{border:1px solid #fde68a;background:#fffbeb;border-radius:14px;padding:17px 19px;margin-top:13px}
+.caveats h3{font-size:14px;margin-bottom:7px;color:#92400e}
+.caveats ul{margin:0;padding-left:18px;font-size:12.8px;color:#4b5563}
+.caveats li{margin-bottom:4px}
+.kv{width:100%;font-size:13px}
+.kv td{padding:6px 0;border-bottom:1px dashed #e2e8f0}
+.kv tr:last-child td{border-bottom:none}
+.kv td:first-child{color:var(--muted);width:42%;font-size:12.3px}
+.kv td:last-child{font-weight:600}
+.files td{font-size:12.3px}
+.files .mono{font-size:11px;color:var(--muted)}
+.foot{padding:44px 0 56px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);margin-top:52px}
+.foot .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.totop{font-size:12px;font-weight:700}
+@media (max-width:900px){
+  .statgrid,.h2h-stats{grid-template-columns:repeat(2,1fr)}
+  .grid3,.obs,.decision{grid-template-columns:1fr}
+  .split{grid-template-columns:1fr}
+  .delta-scale,.delta-row{grid-template-columns:190px minmax(220px,1fr) 56px}
+}
+@media (max-width:620px){
+  .wrap{padding:0 15px}
+  .statgrid{grid-template-columns:1fr}
+  h2{font-size:25px}
+  .hero{padding-top:38px}
+  .card{padding:16px}
+  .delta-scale,.delta-row{grid-template-columns:1fr 54px;gap:4px 8px}
+  .delta-scale .track{grid-column:1/2;grid-row:2}
+  .delta-scale .spacer{display:none}
+  .delta-row .delta-label{grid-column:1/2}
+  .delta-row .delta-track{grid-column:1/2;grid-row:2}
+  .delta-row .delta-val{grid-column:2/3;grid-row:1/3}
+  .delta-scale{padding-bottom:14px}
+  .chart-host{min-width:640px}
+  .matrix2{grid-template-columns:1fr}
+}
+@media print{
+  .nav,.seg,.totop{display:none}
+  body{background:#fff}
+  .card,.chart-card,.table-wrap,.stat{box-shadow:none}
+  section{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="wrap">
+    <div class="brand">Campus parking <span>· results</span></div>
+    <nav class="navlinks" aria-label="Page sections">
+      <a href="#overview">Overview</a>
+      <a href="#design">Design</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#dynamics">Training</a>
+      <a href="#overfitting">Overfitting</a>
+      <a href="#factorial">Ablation</a>
+      <a href="#interaction">Interaction</a>
+      <a href="#decision">Decision</a>
+      <a href="#reproduce">Reproduce</a>
+    </nav>
+  </div>
+</div>
+
+<header class="hero" id="overview">
+  <div class="wrap">
+    <div class="kicker">WQF7006 · Campus parking detection · validation study</div>
+    <h1>Eight runs, one winner — and the ranking <em>flips</em> when augmentation is switched on</h1>
+    <p class="lead">A complete 2×2×2 factorial ablation of architecture (YOLOv8s vs YOLO11s), preprocessing (CLAHE on/off) and training-time augmentation (the declared 7-switch block on/off). All eight models were trained under the same locked C4 protocol and selected on the 551-image validation split.</p>
+    <div class="chips">
+      <span class="chip teal">8 experiments</span>
+      <span class="chip">2×2×2 factorial</span>
+      <span class="chip blue">YOLOv8s</span>
+      <span class="chip violet">YOLO11s</span>
+      <span class="chip mono">imgsz 960</span>
+      <span class="chip mono">batch 8</span>
+      <span class="chip mono">60-epoch cap</span>
+      <span class="chip mono">seed 0</span>
+      <span class="chip mono">Ultralytics 8.4.224</span>
+      <span class="chip mono">NVIDIA T4</span>
+    </div>
+    <div class="statgrid">
+      <div class="stat" style="--accent:#0f766e">
+        <div class="k">Best mAP@50–95</div>
+        <div class="v" id="statBest">0.8984</div>
+        <div class="s">E5·11 — YOLO11s + CLAHE + augmentation</div>
+      </div>
+      <div class="stat" style="--accent:#2563eb">
+        <div class="k">Augmentation effect</div>
+        <div class="v">+28 to +38 <small>pp</small></div>
+        <div class="s">mAP@50–95 gain across both architectures</div>
+      </div>
+      <div class="stat" style="--accent:#7c3aed">
+        <div class="k">#1 vs #2</div>
+        <div class="v">0.17 <small>pp</small></div>
+        <div class="s">E5·11 over E4·11 — a near-tie</div>
+      </div>
+      <div class="stat" style="--accent:#dc2626">
+        <div class="k">Overfitting gap</div>
+        <div class="v">0.03–0.04</div>
+        <div class="s">with AUG on, versus 1.10–2.02 with AUG off</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============================================================ findings -->
+<section id="findings">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">01</span> What the results say</div>
+      <h2>Three findings that explain the whole matrix</h2>
+    </div>
+  </div>
+  <p class="sectionlead">The eight cells separate cleanly. Augmentation moves every model by an order of magnitude more than architecture or CLAHE; the architecture ranking reverses once augmentation is on; and CLAHE's sign depends on which architecture it is paired with.</p>
+  <div class="grid3">
+    <div class="card finding">
+      <div class="fnum">01</div>
+      <div class="ftag">Primary driver</div>
+      <h3>Augmentation is the effect that matters</h3>
+      <p>Turning on the declared block adds <b>+28.05 / +28.44 pp</b> on YOLOv8s and <b>+37.43 / +37.61 pp</b> on YOLO11s in mAP@50–95. Every unaugmented run peaks by epoch 4 and then overfits; every augmented run trains stably for all 60 epochs.</p>
+    </div>
+    <div class="card finding">
+      <div class="fnum">02</div>
+      <div class="ftag">Ranking inversion</div>
+      <h3>YOLO11s wins only after augmentation</h3>
+      <p>Without augmentation, YOLOv8s leads by <b>7.88–8.88 pp</b> in mAP@50–95. With augmentation, YOLO11s leads by <b>0.49 pp</b> (no CLAHE) and <b>1.29 pp</b> (with CLAHE) — the opposite ranking at every matched cell.</p>
+    </div>
+    <div class="card finding">
+      <div class="fnum">03</div>
+      <div class="ftag">Interaction</div>
+      <h3>CLAHE is architecture-dependent</h3>
+      <p>CLAHE hurts YOLOv8s in both settings (<b>−1.01 pp</b> without augmentation, <b>−0.62 pp</b> with it), is neutral on YOLO11s unaugmented, and turns slightly positive once YOLO11s is augmented (<b>+0.17 pp</b>, winning the final 10/10 epochs).</p>
+    </div>
+  </div>
+  <div class="callout info" style="margin-top:13px">
+    <b>Read this page as a controlled ablation, not a leaderboard contest.</b> Every run shares one protocol (C4), one seed and one validation split. The headline separation between the augmented and unaugmented clusters is tens of points; the gaps inside the augmented cluster are small enough that a single seed cannot settle them.
+  </div>
+</section>
+
+<!-- ============================================================== design -->
+<section id="design">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">02</span> Experimental design</div>
+      <h2>A complete 2×2×2 matrix — all eight cells filled</h2>
+    </div>
+  </div>
+  <p class="sectionlead">The original plan ran E1–E5 with YOLOv8s as the validation winner. Three companion runs (E3·11, E4·11, E5·11) swap only the checkpoint to YOLO11s, completing the cube so architecture, CLAHE and augmentation can each be isolated at both levels of the other two factors.</p>
+  <div class="card" style="padding:14px 16px 8px">
+    <div class="matrix2" id="matrixTable" aria-label="2x2x2 experiment matrix"></div>
+    <div class="matrix-note">Each cell is one run; the number is its best-checkpoint validation mAP@50–95. Highlighted cell = overall best.</div>
+  </div>
+  <div class="split" style="margin-top:13px">
+    <div class="card">
+      <h3>Locked C4 protocol — identical in all eight runs</h3>
+      <table class="kv">
+        <tr><td>Checkpoints</td><td>COCO-pretrained <span class="mono">yolov8s.pt</span> / <span class="mono">yolo11s.pt</span></td></tr>
+        <tr><td>Input / batch</td><td>960 × 960 · batch 8</td></tr>
+        <tr><td>Epoch cap / patience</td><td>60 epochs · early stop patience 25</td></tr>
+        <tr><td>Optimiser</td><td>SGD · lr0 0.01 · lrf 0.01 · momentum 0.937 · weight decay 0.0005</td></tr>
+        <tr><td>Schedule</td><td>3 warm-up epochs · cosine LR off · AMP on</td></tr>
+        <tr><td>Loss gains</td><td>box 7.5 · cls 0.5 · dfl 1.5</td></tr>
+        <tr><td>Selection</td><td><span class="mono">best.pt</span> on validation fitness = 0.1·mAP@50 + 0.9·mAP@50–95</td></tr>
+        <tr><td>Data</td><td>2,528 train · 551 val · 1,295 test · classes <span class="mono">free_slot</span>, <span class="mono">occupied_slot</span></td></tr>
+        <tr><td>Seed / workers</td><td>0 · 8 · rect off</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>The two switches under test</h3>
+      <p class="small"><b>CLAHE</b> — applied offline to train, val and test: OpenCV, LAB L-channel, <span class="mono">clipLimit=2.0</span>, <span class="mono">tileGridSize=8×8</span>. Labels are byte-identical to the original tree; only pixels change.</p>
+      <p class="small"><b>Augmentation (AUG on)</b> — the declared 7-switch block:</p>
+      <div class="chips" style="margin:6px 0 10px">
+        <span class="chip mono">hsv_h 0.015</span><span class="chip mono">hsv_s 0.7</span><span class="chip mono">hsv_v 0.4</span>
+        <span class="chip mono">degrees 10</span><span class="chip mono">translate 0.1</span><span class="chip mono">scale 0.5</span><span class="chip mono">fliplr 0.5</span>
+      </div>
+      <p class="small" style="margin-bottom:0"><b>AUG off</b> — all twelve Ultralytics augmentation switches forced to 0, including <span class="mono">mosaic</span>, <span class="mono">mixup</span>, <span class="mono">shear</span>, <span class="mono">perspective</span> and <span class="mono">flipud</span>. Mosaic and mixup stay 0 in E4/E5 too.</p>
+    </div>
+  </div>
+  <details class="details">
+    <summary>Run manifest — the exact configuration of each run</summary>
+    <div class="inner table-wrap" style="box-shadow:none">
+      <table>
+        <thead><tr><th>Run</th><th>Model</th><th>Data</th><th>Augmentation</th><th>What it isolates</th></tr></thead>
+        <tbody>
+          <tr><td><b>E1</b></td><td>YOLOv8s</td><td>original</td><td>all off</td><td>baseline</td></tr>
+          <tr><td><b>E2</b></td><td>YOLO11s</td><td>original</td><td>all off</td><td>architecture (vs E1)</td></tr>
+          <tr><td><b>E3</b></td><td>YOLOv8s</td><td>CLAHE</td><td>all off</td><td>CLAHE (vs E1)</td></tr>
+          <tr><td><b>E3·11</b></td><td>YOLO11s</td><td>CLAHE</td><td>all off</td><td>architecture under CLAHE (vs E3 / E2)</td></tr>
+          <tr><td><b>E4</b></td><td>YOLOv8s</td><td>original</td><td>7 switches on</td><td>augmentation (vs E1)</td></tr>
+          <tr><td><b>E4·11</b></td><td>YOLO11s</td><td>original</td><td>7 switches on</td><td>architecture with augmentation (vs E4 / E2)</td></tr>
+          <tr><td><b>E5</b></td><td>YOLOv8s</td><td>CLAHE</td><td>7 switches on</td><td>CLAHE with augmentation (vs E4 / E3)</td></tr>
+          <tr><td><b>E5·11</b></td><td>YOLO11s</td><td>CLAHE</td><td>7 switches on</td><td>all three together; architecture under both</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<!-- =========================================================== leaderboard -->
+<section id="leaderboard">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">03</span> Full results</div>
+      <h2>Leaderboard — best-checkpoint metrics on the validation split</h2>
+    </div>
+    <span class="chip teal">sorted by mAP@50–95</span>
+  </div>
+  <div class="table-wrap">
+    <table id="lbTable" aria-label="Full eight-experiment comparison">
+      <thead>
+        <tr>
+          <th>#</th><th>Run</th><th>Config</th>
+          <th class="num">Best ep / fitness</th>
+          <th class="num">mAP@50–95</th><th class="num">mAP@50 (best / peak)</th>
+          <th class="num">P / R / F1</th><th class="num">Val box / cls</th>
+          <th class="num">val−train cls gap</th><th class="num">Epochs / time</th>
+        </tr>
+      </thead>
+      <tbody id="lbBody"></tbody>
+    </table>
+  </div>
+  <p class="table-note">Best epoch is the epoch selected by validation fitness. “Peak” is the highest mAP@50 seen anywhere in the curve. The gap is the final-epoch validation minus training classification loss; lower is healthier. Times are wall-clock training times on the T4, and unaugmented runs stop early because of patience, not because they are more efficient.</p>
+  <div class="callout good" style="margin-top:13px">
+    <b>The cluster boundary is augmentation, not architecture.</b> The four augmented runs sit at <b>0.8855–0.8984</b> mAP@50–95; the four unaugmented runs sit at <b>0.5223–0.6111</b>. Within the augmented group, the top three (E5·11, E4·11, E4) are separated by under <b>0.7 pp</b>.
+  </div>
+</section>
+
+<!-- ============================================================= dynamics -->
+<section id="dynamics">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">04</span> Training dynamics</div>
+      <h2>The augmented runs keep learning; the others peak immediately</h2>
+    </div>
+  </div>
+  <p class="sectionlead">Validation mAP@50–95 per epoch. Unaugmented curves collapse after their early peak; augmented curves climb for the full 60 epochs and are still near their best at the end.</p>
+  <div class="chart-card">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Validation mAP@50–95 over training</div>
+        <div class="chart-sub">Hover for a per-epoch readout. Dashed lines are AUG off; solid lines are AUG on. Curves end where early stopping fired.</div>
+      </div>
+      <div class="seg" id="curveFilters" role="group" aria-label="Filter curve chart"></div>
+    </div>
+    <div class="chart-scroll"><div class="chart-host" id="curveChart"></div></div>
+    <div class="legend" id="curveLegend"></div>
+    <div class="chart-foot"><span>Source: <span class="mono">docs/results/*/results.csv</span> · validation split (551 images)</span><span>Plotted at 5-dp precision from the CSV</span></div>
+  </div>
+  <div class="obs">
+    <div class="card">
+      <h4>Unaugmented</h4>
+      <p>Best epoch is 1–4. With patience 25, the runs stop at 26–29 epochs after the curve has already fallen. E2 peaks at epoch 1; E3·11 peaks at epoch 1 as well.</p>
+    </div>
+    <div class="card">
+      <h4>Augmented</h4>
+      <p>All four run the full 60 epochs. E4, E4·11 and E5 select epoch 57; E5·11 is still improving at epoch 60 and selects epoch 60.</p>
+    </div>
+    <div class="card">
+      <h4>Metric split</h4>
+      <p>mAP@50 saturates around 0.977 for all augmented runs. mAP@50–95 is the metric that separates them, which points at localisation quality rather than coarse class confidence.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================== overfitting -->
+<section id="overfitting">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">05</span> Generalisation</div>
+      <h2>Without augmentation, validation loss diverges from training loss</h2>
+    </div>
+  </div>
+  <p class="sectionlead">The gap is validation minus training classification loss at each epoch. All four AUG-off runs climb to a gap of 1.10–2.02 by their final epoch; all four AUG-on runs stay near zero. This is the mechanism behind the accuracy jump, not just a side effect.</p>
+  <div class="chart-card">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Generalisation gap: val − train classification loss</div>
+        <div class="chart-sub">Lower is better. The shaded band marks a gap under 0.2. An upward slope means the model is fitting the training set faster than it generalises.</div>
+      </div>
+    </div>
+    <div class="chart-scroll"><div class="chart-host" id="gapChart"></div></div>
+    <div class="legend legend-static" id="gapLegend"></div>
+    <div class="chart-foot"><span>Final gaps: AUG off · E1 +1.101, E2 +1.944, E3 +1.446, E3·11 +2.018</span><span>AUG on · E4 +0.031, E4·11 +0.040, E5 +0.035, E5·11 +0.040 · early gaps below 0 are clipped</span></div>
+  </div>
+  <div class="callout bad" style="margin-top:13px">
+    <b>Why the fixed-camera dataset invites memorisation.</b> The same slots reappear from the same viewpoints across frames. Photometric and geometric augmentation forces the detector to use vehicle appearance instead of background position; without it, YOLO11s's C2PSA spatial attention is especially quick to lock onto coordinates — E2 peaks at epoch 1 and ends with the largest gap (+1.944).
+  </div>
+</section>
+
+<!-- ============================================================= factorial -->
+<section id="factorial">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">06</span> Factorial ablation</div>
+      <h2>Every pairwise contrast, in one table</h2>
+    </div>
+  </div>
+  <p class="sectionlead">Each row compares two runs that differ in exactly one factor. Δ mAP values are percentage points; Δ validation box loss is absolute loss units, where a negative value is an improvement. All comparisons use each run's best validation checkpoint.</p>
+  <div class="table-wrap">
+    <table id="contrastTable" aria-label="Factorial pairwise contrasts">
+      <thead><tr><th>Factor</th><th>Pairwise comparison</th><th class="num">Δ mAP@50</th><th class="num">Δ mAP@50–95</th><th class="num">Δ val box</th><th>Takeaway</th></tr></thead>
+      <tbody id="contrastBody"></tbody>
+    </table>
+  </div>
+  <div class="delta-card" style="margin-top:14px">
+    <div class="chart-head" style="margin-bottom:4px">
+      <div>
+        <div class="chart-title">Effect size on mAP@50–95 (percentage points)</div>
+        <div class="chart-sub">Sorted by magnitude. The augmentation contrasts dominate the scale; the architecture and CLAHE effects are an order of magnitude smaller.</div>
+      </div>
+      <div class="delta-legend"><span><i style="background:#0f766e"></i>positive</span><span><i style="background:#dc2626"></i>negative</span></div>
+    </div>
+    <div id="deltaChart"></div>
+  </div>
+  <div class="grid3" style="margin-top:13px">
+    <div class="callout good"><b>+37.6 pp</b><br>Largest single gain: E5·11 over E3·11 — augmentation on YOLO11s with CLAHE.</div>
+    <div class="callout"><b>0.00 pp</b><br>CLAHE on unaugmented YOLO11s (E3·11 vs E2): effectively neutral on mAP@50–95.</div>
+    <div class="callout bad"><b>−8.88 pp</b><br>YOLO11s vs YOLOv8s without augmentation (E2 vs E1): the inverted-ranking evidence.</div>
+  </div>
+</section>
+
+<!-- ============================================================ interaction -->
+<section id="interaction">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">07</span> Interaction effect</div>
+      <h2>CLAHE helps YOLO11s only once augmentation is present</h2>
+    </div>
+  </div>
+  <p class="sectionlead">The head-to-head between the two best runs is close but consistent: E5·11 beats E4·11 on mAP@50–95 in 42 of 60 epochs, 26 of the last 30, and all of the final 10. The last-10 mean is 0.8948 vs 0.8931, with lower validation box loss (0.4332 vs 0.4378).</p>
+  <div class="split">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">E5·11 vs E4·11 — epochs 31–60</div>
+          <div class="chart-sub">The shaded region is the final 10 epochs, where E5·11 wins 10/10. Both runs use YOLO11s and the same 7-switch augmentation; only the data differs.</div>
+        </div>
+      </div>
+      <div class="chart-scroll"><div class="chart-host" id="headChart"></div></div>
+      <div class="legend legend-static" id="headLegend"></div>
+      <div class="chart-foot"><span>Source: e4_yolo11s_aug / e5_yolo11s_clahe_aug results.csv</span><span>Validation mAP@50–95</span></div>
+    </div>
+    <div>
+      <div class="h2h-stats">
+        <div class="h2h-stat"><b id="h2hAll">42/60</b><span>epochs E5·11 is higher</span></div>
+        <div class="h2h-stat"><b id="h2h30">26/30</b><span>in the second half</span></div>
+        <div class="h2h-stat"><b id="h2h10">10/10</b><span>in the final 10 epochs</span></div>
+        <div class="h2h-stat"><b id="h2hMean">0.8948</b><span>mean mAP@50–95, epochs 51–60 (E4·11: 0.8931)</span></div>
+      </div>
+      <div class="card">
+        <h3>CLAHE effect by architecture</h3>
+        <div class="table-wrap" style="box-shadow:none;border:none">
+          <table id="claheTable" aria-label="CLAHE effect by architecture">
+            <thead><tr><th>Model</th><th>Setting</th><th class="num">Δ mAP@50–95</th><th class="num">Δ val box</th><th>Verdict</th></tr></thead>
+            <tbody id="claheBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="callout info" style="margin-top:13px">
+    <b>Interpretation, with a caveat.</b> The direction is consistent with C2PSA attention suppressing CLAHE's amplified asphalt texture while exploiting sharper shadowed vehicle edges — but this is a one-seed result. The +0.17 pp overall difference is small; the 10/10 finish is the stronger signal. E5·11 was still improving at epoch 60, so a longer schedule could widen or close the gap.
+  </div>
+</section>
+
+<!-- =============================================================== decision -->
+<section id="decision">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">08</span> Deployment choice</div>
+      <h2>Two defensible picks, depending on the inference pipeline</h2>
+    </div>
+  </div>
+  <p class="sectionlead">Both finalists are YOLO11s with augmentation. The choice is whether the deployment path can afford an extra CLAHE step before inference.</p>
+  <div class="decision">
+    <div class="pick primary">
+      <span class="ptag">Best accuracy</span>
+      <h3>E5 · YOLO11s + CLAHE + AUG</h3>
+      <div class="path">e5_yolo11s_clahe_aug/weights/best.pt</div>
+      <div class="big">0.8984 <span>mAP@50–95</span></div>
+      <ul>
+        <li>Lowest validation box loss in the study: <b>0.4213</b></li>
+        <li>Peak mAP@50 <b>0.980</b>; best epoch 60 (still improving)</li>
+        <li>Beats E4·11 by <b>0.17 pp</b> overall; wins 10/10 in the final 10 epochs</li>
+        <li>Requires the exact same CLAHE transform at inference (OpenCV, clip 2.0, 8×8, LAB L)</li>
+      </ul>
+    </div>
+    <div class="pick secondary">
+      <span class="ptag">Best simplicity / accuracy</span>
+      <h3>E4 · YOLO11s + AUG</h3>
+      <div class="path">e4_yolo11s_aug/weights/best.pt</div>
+      <div class="big">0.8966 <span>mAP@50–95</span></div>
+      <ul>
+        <li>Only <b>0.17 pp</b> behind E5·11, with no CLAHE step at inference</li>
+        <li>Tied on mAP@50 <b>0.9770</b>; F1 <b>0.9701</b></li>
+        <li>Lowest validation classification loss: <b>0.2280</b></li>
+        <li>Simpler, lower-latency deployment path; best default if CLAHE cannot be added safely</li>
+      </ul>
+    </div>
+  </div>
+  <div class="caveats">
+    <h3>Before locking the choice</h3>
+    <ul>
+      <li><b>Validation only.</b> These are val metrics (551 images). The 1,295-image test split has not been run; do not tune or select on test.</li>
+      <li><b>One seed per cell.</b> There are no repeats or confidence intervals. Differences under ~1 pp (E4 vs E4·11 vs E5·11; all CLAHE effects) are directional, not settled. The 28–38 pp augmentation effects are far larger than plausible seed noise.</li>
+      <li><b>Best-checkpoint selection uses the same val split that is reported.</b> All runs share this protocol, so the comparison is fair, but the absolute values are optimistic.</li>
+      <li><b>Early-stopped runs are not “faster”.</b> The AUG-off runs stop at 26–29 epochs because validation collapsed; that is a failure mode, not an efficiency gain.</li>
+      <li><b>CLAHE latency is unmeasured.</b> E5·11 adds an OpenCV preprocessing pass; benchmark it on the deployment hardware before choosing it over E4·11.</li>
+      <li><b>E5·11 has not plateaued.</b> Its best epoch is 60 of 60. A longer schedule is the obvious next experiment, but it would leave the locked 60-epoch protocol.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================== reproduce -->
+<section id="reproduce">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">09</span> Provenance</div>
+      <h2>Reproduce and audit</h2>
+    </div>
+  </div>
+  <p class="sectionlead">Every number on this page is computed from the eight raw Ultralytics <span class="mono">results.csv</span> files now copied under <span class="mono">docs/results/</span>. Training notebooks and the locked protocol live in the repository.</p>
+  <div class="table-wrap">
+    <table class="files" aria-label="Result files and notebooks">
+      <thead><tr><th>Run</th><th>Run folder</th><th>Results</th><th>Training notebook</th></tr></thead>
+      <tbody id="filesBody"></tbody>
+    </table>
+  </div>
+  <div class="grid2" style="margin-top:13px">
+    <div class="card">
+      <h3>How the metrics were computed</h3>
+      <p class="small">Fitness follows Ultralytics 8.4.224: <span class="mono">0.1·mAP@50 + 0.9·mAP@50–95</span>. The “best” row is the checkpoint with maximum validation fitness; ties resolve to the earlier epoch. F1 is the harmonic mean of the precision and recall at that checkpoint. The val−train gap is the final epoch's <span class="mono">val/cls_loss − train/cls_loss</span>.</p>
+      <p class="small" style="margin-bottom:0">Deltas are computed from the 5-decimal CSV values and displayed in percentage points for mAP; Δ val box is in absolute loss units. 4-dp metrics are rounded half-up.</p>
+    </div>
+    <div class="card">
+      <h3>Scope and status</h3>
+      <p class="small">Dataset: CNR-EXT + ACPDS campus parking frames, two classes. Training and validation are fixed across all runs; CLAHE images are derived offline with byte-identical labels. All runs use Ultralytics 8.4.224 on a Colab T4.</p>
+      <p class="small" style="margin-bottom:0"><b>Status:</b> validation study complete (8/8 runs). The single final test pass is a separate group step and is not included here. The E3·11 notebook is still pending; the run mirrors <span class="mono">e3_clahe.ipynb</span> with only the checkpoint swapped to <span class="mono">yolo11s.pt</span>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div>Campus parking detection · WQF7006 · results generated from the eight validation <span class="mono">results.csv</span> files.<br>No test-set data was used for tuning or selection.</div>
+    <div><a class="totop" href="#overview">Back to top ↑</a></div>
+  </div>
+</footer>
+
+<script>
+const RUNS = [{"key":"e1","name":"E1","folder":"e1_yolov8s","model":"YOLOv8s","clahe":false,"aug":false,"color":"#64748b","label":"E1 · YOLOv8s · base","epochs":29,"minutes":44.998666666666665,"minutesStr":"45.0","bestEp":4,"bestM50":0.92519,"bestM5095":0.61114,"peak50":0.92519,"peakEp":4,"fitness":0.642545,"p":0.90983,"r":0.86855,"f1":0.8887109014946187,"valBox":1.12305,"valCls":0.66622,"valDfl":1.21085,"gap":1.1011300000000002,"lastM50":0.77271,"lastM5095":0.41497,"bestM50Str":"0.9252","bestM50Str3":"0.925","bestM5095Str":"0.6111","peakStr":"0.9252","peakStr3":"0.925","fitStr":"0.6425","pStr":"0.9098","rStr":"0.8686","f1Str":"0.8887","pStr3":"0.910","rStr3":"0.869","f1Str3":"0.889","boxStr":"1.1231","clsStr":"0.6662","boxStr3":"1.123","clsStr3":"0.666","gapStr":"+1.101"},{"key":"e2","name":"E2","folder":"e2_yolo11s","model":"YOLO11s","clahe":false,"aug":false,"color":"#0891b2","label":"E2 · YOLO11s · base","epochs":26,"minutes":42.540166666666664,"minutesStr":"42.5","bestEp":1,"bestM50":0.87751,"bestM5095":0.52232,"peak50":0.88388,"peakEp":2,"fitness":0.557839,"p":0.90402,"r":0.78623,"f1":0.841020730187842,"valBox":1.37891,"valCls":0.8439,"valDfl":1.27863,"gap":1.9436300000000002,"lastM50":0.55679,"lastM5095":0.23651,"bestM50Str":"0.8775","bestM50Str3":"0.878","bestM5095Str":"0.5223","peakStr":"0.8839","peakStr3":"0.884","fitStr":"0.5578","pStr":"0.9040","rStr":"0.7862","f1Str":"0.8410","pStr3":"0.904","rStr3":"0.786","f1Str3":"0.841","boxStr":"1.3789","clsStr":"0.8439","boxStr3":"1.379","clsStr3":"0.844","gapStr":"+1.944"},{"key":"e3","name":"E3","folder":"e3_clahe","model":"YOLOv8s","clahe":true,"aug":false,"color":"#d97706","label":"E3 · YOLOv8s · CLAHE","epochs":27,"minutes":43.38616666666667,"minutesStr":"43.4","bestEp":2,"bestM50":0.91963,"bestM5095":0.60107,"peak50":0.91963,"peakEp":2,"fitness":0.632926,"p":0.92433,"r":0.84364,"f1":0.8821436576412495,"valBox":1.18024,"valCls":0.68544,"valDfl":1.19143,"gap":1.44605,"lastM50":0.71243,"lastM5095":0.38897,"bestM50Str":"0.9196","bestM50Str3":"0.920","bestM5095Str":"0.6011","peakStr":"0.9196","peakStr3":"0.920","fitStr":"0.6329","pStr":"0.9243","rStr":"0.8436","f1Str":"0.8821","pStr3":"0.924","rStr3":"0.844","f1Str3":"0.882","boxStr":"1.1802","clsStr":"0.6854","boxStr3":"1.180","clsStr3":"0.685","gapStr":"+1.446"},{"key":"e3v11","name":"E3·11","folder":"e3_yolo11s_clahe","model":"YOLO11s","clahe":true,"aug":false,"color":"#db2777","label":"E3·11 · YOLO11s · CLAHE","epochs":26,"minutes":42.977333333333334,"minutesStr":"43.0","bestEp":1,"bestM50":0.88342,"bestM5095":0.52227,"peak50":0.88342,"peakEp":1,"fitness":0.558385,"p":0.89614,"r":0.79586,"f1":0.8430283456264775,"valBox":1.3988,"valCls":0.83924,"valDfl":1.29689,"gap":2.0178499999999997,"lastM50":0.53867,"lastM5095":0.2285,"bestM50Str":"0.8834","bestM50Str3":"0.883","bestM5095Str":"0.5223","peakStr":"0.8834","peakStr3":"0.883","fitStr":"0.5584","pStr":"0.8961","rStr":"0.7959","f1Str":"0.8430","pStr3":"0.896","rStr3":"0.796","f1Str3":"0.843","boxStr":"1.3988","clsStr":"0.8392","boxStr3":"1.399","clsStr3":"0.839","gapStr":"+2.018"},{"key":"e4","name":"E4","folder":"e4_aug","model":"YOLOv8s","clahe":false,"aug":true,"color":"#2563eb","label":"E4 · YOLOv8s · AUG","epochs":60,"minutes":112.81533333333333,"minutesStr":"112.8","bestEp":57,"bestM50":0.97705,"bestM5095":0.89169,"peak50":0.98039,"peakEp":37,"fitness":0.9002260000000001,"p":0.98549,"r":0.95528,"f1":0.9701498757709568,"valBox":0.45682,"valCls":0.2319,"valDfl":0.82795,"gap":0.030719999999999997,"lastM50":0.97659,"lastM5095":0.89007,"bestM50Str":"0.9771","bestM50Str3":"0.977","bestM5095Str":"0.8917","peakStr":"0.9804","peakStr3":"0.980","fitStr":"0.9002","pStr":"0.9855","rStr":"0.9553","f1Str":"0.9701","pStr3":"0.985","rStr3":"0.955","f1Str3":"0.970","boxStr":"0.4568","clsStr":"0.2319","boxStr3":"0.457","clsStr3":"0.232","gapStr":"+0.031"},{"key":"e4v11","name":"E4·11","folder":"e4_yolo11s_aug","model":"YOLO11s","clahe":false,"aug":true,"color":"#7c3aed","label":"E4·11 · YOLO11s · AUG","epochs":60,"minutes":116.76883333333333,"minutesStr":"116.8","bestEp":57,"bestM50":0.97703,"bestM5095":0.89663,"peak50":0.97937,"peakEp":27,"fitness":0.9046700000000001,"p":0.98614,"r":0.9546,"f1":0.9701137133258448,"valBox":0.42698,"valCls":0.228,"valDfl":0.82036,"gap":0.040429999999999994,"lastM50":0.97701,"lastM5095":0.89637,"bestM50Str":"0.9770","bestM50Str3":"0.977","bestM5095Str":"0.8966","peakStr":"0.9794","peakStr3":"0.979","fitStr":"0.9047","pStr":"0.9861","rStr":"0.9546","f1Str":"0.9701","pStr3":"0.986","rStr3":"0.955","f1Str3":"0.970","boxStr":"0.4270","clsStr":"0.2280","boxStr3":"0.427","clsStr3":"0.228","gapStr":"+0.040"},{"key":"e5","name":"E5","folder":"e5_clahe_aug","model":"YOLOv8s","clahe":true,"aug":true,"color":"#059669","label":"E5 · YOLOv8s · CLAHE+AUG","epochs":60,"minutes":113.01566666666666,"minutesStr":"113.0","bestEp":57,"bestM50":0.97634,"bestM5095":0.88546,"peak50":0.97721,"peakEp":30,"fitness":0.894548,"p":0.98616,"r":0.95476,"f1":0.9702060070482039,"valBox":0.46904,"valCls":0.2382,"valDfl":0.82843,"gap":0.03516,"lastM50":0.97681,"lastM5095":0.88439,"bestM50Str":"0.9763","bestM50Str3":"0.976","bestM5095Str":"0.8855","peakStr":"0.9772","peakStr3":"0.977","fitStr":"0.8945","pStr":"0.9862","rStr":"0.9548","f1Str":"0.9702","pStr3":"0.986","rStr3":"0.955","f1Str3":"0.970","boxStr":"0.4690","clsStr":"0.2382","boxStr3":"0.469","clsStr3":"0.238","gapStr":"+0.035"},{"key":"e5v11","name":"E5·11","folder":"e5_yolo11s_clahe_aug","model":"YOLO11s","clahe":true,"aug":true,"color":"#dc2626","label":"E5·11 · YOLO11s · CLAHE+AUG","epochs":60,"minutes":110.64183333333334,"minutesStr":"110.6","bestEp":60,"bestM50":0.9767,"bestM5095":0.89835,"peak50":0.98045,"peakEp":36,"fitness":0.906185,"p":0.98445,"r":0.95342,"f1":0.9686865672103908,"valBox":0.42134,"valCls":0.23063,"valDfl":0.81918,"gap":0.04039999999999999,"lastM50":0.9767,"lastM5095":0.89835,"bestM50Str":"0.9767","bestM50Str3":"0.977","bestM5095Str":"0.8984","peakStr":"0.9805","peakStr3":"0.980","fitStr":"0.9062","pStr":"0.9845","rStr":"0.9534","f1Str":"0.9687","pStr3":"0.984","rStr3":"0.953","f1Str3":"0.969","boxStr":"0.4213","clsStr":"0.2306","boxStr3":"0.421","clsStr3":"0.231","gapStr":"+0.040"}];
+const DATA = {"e1":{"m50":[0.87926,0.91122,0.91121,0.92519,0.91216,0.89676,0.88607,0.88991,0.88,0.86782,0.85627,0.86788,0.84515,0.84336,0.83548,0.83145,0.81568,0.81518,0.80988,0.80714,0.80253,0.8116,0.79875,0.77915,0.77182,0.78819,0.78439,0.77165,0.77271],"m5095":[0.55226,0.59045,0.58528,0.61114,0.56456,0.56675,0.54338,0.54878,0.52713,0.52746,0.50399,0.5113,0.49331,0.49327,0.47529,0.47311,0.45881,0.4633,0.45881,0.45014,0.44492,0.45201,0.43923,0.43198,0.42003,0.427,0.42585,0.42146,0.41497],"valbox":[1.29383,1.20954,1.18054,1.12305,1.22378,1.20038,1.25439,1.25906,1.3092,1.31581,1.35339,1.34823,1.36301,1.35347,1.40576,1.41018,1.43035,1.41987,1.42531,1.44149,1.45626,1.44607,1.47236,1.46656,1.50924,1.50642,1.51231,1.52182,1.51918],"valcls":[0.84261,0.71012,0.72244,0.66622,0.69339,0.7247,0.74695,0.767,0.79511,0.83127,0.86782,0.85779,0.91481,0.93643,0.95362,0.97055,1.01187,1.01919,1.03517,1.0527,1.0817,1.06484,1.09164,1.12412,1.1864,1.12484,1.14872,1.14563,1.197],"traincls":[1.38665,0.59093,0.44513,0.34332,0.26983,0.2294,0.20622,0.18933,0.17668,0.16381,0.15877,0.14955,0.14429,0.13961,0.13354,0.12774,0.12561,0.12282,0.11908,0.11451,0.1125,0.10965,0.10744,0.10506,0.1031,0.10138,0.09907,0.09828,0.09587]},"e2":{"m50":[0.87751,0.88388,0.78599,0.79743,0.7244,0.73004,0.73182,0.69227,0.68771,0.68505,0.70014,0.6886,0.66206,0.63371,0.66863,0.63643,0.61045,0.58953,0.59006,0.60852,0.59534,0.58258,0.56783,0.53828,0.54483,0.55679],"m5095":[0.52232,0.49608,0.42504,0.40576,0.3481,0.35073,0.3555,0.31957,0.31998,0.32347,0.31856,0.32242,0.2929,0.28898,0.31097,0.2818,0.26801,0.259,0.2585,0.25704,0.26256,0.25216,0.25198,0.23565,0.2335,0.23651],"valbox":[1.37891,1.44626,1.4829,1.60108,1.71696,1.72341,1.72004,1.82667,1.78576,1.81372,1.84459,1.80913,1.86853,1.86556,1.81554,1.91758,1.92484,1.91647,1.93737,1.96845,1.93975,1.97446,1.9535,1.97488,1.98721,2.00803],"valcls":[0.8439,0.78781,1.02193,1.01026,1.1529,1.16553,1.14505,1.22508,1.39925,1.30656,1.3145,1.32317,1.37023,1.49461,1.49222,1.62167,1.7047,1.83296,1.87342,1.74791,1.78606,1.81579,2.01374,2.16313,2.12861,2.04666],"traincls":[1.28744,0.55758,0.42733,0.33964,0.25996,0.22835,0.20638,0.1883,0.17516,0.16478,0.15837,0.14913,0.1442,0.13807,0.13358,0.12941,0.12556,0.12251,0.11819,0.11475,0.11452,0.11045,0.10762,0.1052,0.10492,0.10303]},"e3":{"m50":[0.88214,0.91963,0.91476,0.90905,0.88188,0.87538,0.87527,0.86007,0.85983,0.81861,0.814,0.81635,0.80359,0.79655,0.78941,0.77702,0.77614,0.77287,0.76589,0.76281,0.74658,0.75154,0.72301,0.70282,0.70806,0.72573,0.71243],"m5095":[0.55067,0.60107,0.59456,0.59377,0.54405,0.54672,0.54904,0.52526,0.52054,0.4951,0.48663,0.4795,0.46947,0.46008,0.45122,0.4423,0.44526,0.43992,0.43287,0.42372,0.41641,0.42017,0.3993,0.38554,0.3896,0.38959,0.38897],"valbox":[1.3075,1.18024,1.15828,1.14934,1.23643,1.26017,1.24679,1.28975,1.30716,1.33904,1.36469,1.38731,1.39218,1.41696,1.43956,1.46045,1.43984,1.45874,1.47679,1.51758,1.50875,1.50545,1.54235,1.54545,1.55884,1.58822,1.56575],"valcls":[0.83943,0.68544,0.71677,0.69823,0.76477,0.78469,0.80723,0.88146,0.90802,1.02389,1.06008,1.05141,1.10975,1.14154,1.12461,1.26544,1.19467,1.25104,1.24342,1.28204,1.35254,1.34884,1.44321,1.59491,1.51652,1.42214,1.54509],"traincls":[1.38518,0.60201,0.44734,0.34906,0.2684,0.23,0.20513,0.18973,0.17597,0.16362,0.15816,0.1493,0.14422,0.13812,0.13382,0.12923,0.12438,0.12187,0.11911,0.11375,0.11382,0.11033,0.10866,0.10522,0.10391,0.10176,0.09904]},"e3v11":{"m50":[0.88342,0.88235,0.82376,0.79277,0.70351,0.73968,0.68868,0.71249,0.6734,0.66643,0.64663,0.59056,0.62076,0.59639,0.61616,0.55668,0.54059,0.56914,0.56478,0.56497,0.5647,0.54546,0.54695,0.54347,0.5074,0.53867],"m5095":[0.52227,0.49138,0.43639,0.39067,0.32696,0.35539,0.3187,0.33131,0.30934,0.29983,0.29819,0.27318,0.28304,0.27746,0.27607,0.25677,0.23331,0.25381,0.25003,0.24593,0.25176,0.23138,0.2408,0.23709,0.21545,0.2285],"valbox":[1.3988,1.46996,1.54387,1.66926,1.75436,1.73581,1.77952,1.80189,1.8295,1.84287,1.84215,1.86259,1.89422,1.85802,1.91033,1.916,1.97711,1.9485,1.96778,1.97661,1.95054,2.0075,1.95948,1.97906,2.02757,2.01678],"valcls":[0.83924,0.83471,0.95784,1.02549,1.17553,1.13273,1.2496,1.23151,1.4542,1.41067,1.54008,1.77091,1.57804,1.75818,1.76696,2.04848,2.02705,1.9516,1.94717,1.88779,1.91033,2.01231,2.05835,2.055,2.28519,2.12036],"traincls":[1.30348,0.55735,0.43367,0.33081,0.25946,0.22498,0.20301,0.18654,0.17139,0.16141,0.15587,0.14908,0.14236,0.13746,0.13344,0.12984,0.12559,0.12146,0.11956,0.11473,0.11397,0.10985,0.10713,0.10495,0.1038,0.10251]},"e4":{"m50":[0.7315,0.8868,0.92195,0.94811,0.93726,0.96418,0.9668,0.96811,0.96297,0.9692,0.96958,0.97304,0.97069,0.97437,0.97039,0.97528,0.97406,0.97512,0.97546,0.972,0.97545,0.97644,0.9764,0.97652,0.9765,0.97701,0.97661,0.9756,0.97708,0.97605,0.97694,0.97547,0.97962,0.97701,0.97706,0.97974,0.98039,0.9768,0.97688,0.97686,0.97661,0.97689,0.97626,0.97651,0.97664,0.97677,0.97722,0.9764,0.97707,0.97692,0.97667,0.97641,0.97696,0.97739,0.97706,0.97675,0.97705,0.97661,0.97695,0.97659],"m5095":[0.37241,0.45932,0.53671,0.58884,0.59524,0.66928,0.66921,0.72176,0.713,0.75901,0.75999,0.76567,0.79523,0.78486,0.79151,0.80078,0.8208,0.8222,0.81661,0.81184,0.82673,0.81748,0.82949,0.84055,0.83793,0.84408,0.83628,0.84775,0.84994,0.844,0.85,0.84306,0.85476,0.85311,0.85933,0.86194,0.86212,0.85988,0.86499,0.86099,0.87343,0.87048,0.87182,0.87204,0.88047,0.87329,0.8719,0.88044,0.8817,0.88136,0.88066,0.88237,0.88399,0.89027,0.88741,0.88641,0.89169,0.89098,0.88996,0.89007],"valbox":[1.72142,1.70617,1.44369,1.34648,1.29654,1.11057,1.12519,0.93923,0.97885,0.83997,0.83853,0.82727,0.73979,0.77997,0.75158,0.7106,0.6511,0.64877,0.67662,0.68581,0.63604,0.66192,0.63095,0.59625,0.60074,0.59211,0.6164,0.56915,0.57181,0.58392,0.5687,0.59292,0.56057,0.55778,0.54778,0.54279,0.54064,0.53619,0.52734,0.54154,0.49989,0.51831,0.50486,0.50327,0.48483,0.5003,0.50765,0.49051,0.48172,0.47717,0.47863,0.4762,0.4738,0.45473,0.4645,0.46725,0.45682,0.45404,0.45975,0.45702],"valcls":[1.08437,0.82364,0.74856,0.61723,0.60463,0.50025,0.47715,0.43696,0.43858,0.39833,0.3925,0.38415,0.36917,0.36542,0.35723,0.33792,0.32804,0.33118,0.3312,0.32877,0.31427,0.30986,0.30372,0.29573,0.29673,0.28838,0.29398,0.28732,0.28076,0.28315,0.27899,0.28494,0.27268,0.27309,0.2695,0.26738,0.26165,0.26054,0.25974,0.26444,0.2543,0.25764,0.25667,0.25286,0.24739,0.24926,0.25203,0.25103,0.24326,0.24211,0.24258,0.24046,0.23959,0.23226,0.23567,0.23646,0.2319,0.23302,0.23402,0.23372],"traincls":[1.59464,0.91305,0.78962,0.6799,0.59179,0.53689,0.48926,0.46367,0.44353,0.42354,0.40645,0.3927,0.38609,0.37194,0.35943,0.3531,0.3478,0.34195,0.33338,0.32843,0.32188,0.31411,0.31047,0.30649,0.2995,0.29661,0.29256,0.29128,0.28885,0.28109,0.2767,0.27347,0.27091,0.26495,0.26606,0.26246,0.26028,0.25614,0.25231,0.24943,0.24607,0.24373,0.24181,0.24028,0.2334,0.23268,0.23044,0.22922,0.22456,0.22551,0.22128,0.21744,0.2153,0.21459,0.21067,0.21034,0.20721,0.20507,0.20445,0.203]},"e4v11":{"m50":[0.8312,0.91265,0.9149,0.94237,0.94982,0.96289,0.96376,0.96828,0.96285,0.96775,0.96263,0.96973,0.96901,0.97345,0.97023,0.97231,0.97351,0.9742,0.97408,0.97508,0.97524,0.97478,0.97474,0.97582,0.9754,0.97651,0.97937,0.97465,0.97568,0.9762,0.97613,0.97604,0.97636,0.97643,0.97595,0.97695,0.97697,0.9769,0.9774,0.97732,0.97628,0.97691,0.97698,0.97671,0.97674,0.97628,0.97747,0.97686,0.97684,0.9765,0.97712,0.97702,0.97717,0.97685,0.97714,0.97683,0.97703,0.97689,0.9771,0.97701],"m5095":[0.42511,0.49516,0.55445,0.60057,0.64152,0.6879,0.69576,0.75178,0.75423,0.76404,0.75417,0.77177,0.7953,0.81208,0.80905,0.81777,0.81901,0.823,0.83472,0.8273,0.84443,0.8446,0.84158,0.84683,0.8483,0.85888,0.84995,0.8539,0.85986,0.85765,0.86396,0.86444,0.86239,0.86958,0.87541,0.87617,0.87506,0.87008,0.87711,0.87788,0.8743,0.87731,0.88145,0.87925,0.88479,0.88758,0.88452,0.88654,0.89132,0.88983,0.88927,0.89099,0.89249,0.89147,0.89164,0.89088,0.89663,0.89576,0.8954,0.89637],"valbox":[1.70775,1.63762,1.33518,1.30892,1.18992,1.05104,1.046,0.87235,0.84506,0.82192,0.84638,0.83382,0.73222,0.68395,0.69667,0.66728,0.67637,0.65329,0.61551,0.63037,0.58131,0.5766,0.58574,0.57576,0.57272,0.54253,0.56434,0.54619,0.53228,0.54569,0.52512,0.5196,0.53193,0.51264,0.49193,0.49418,0.4983,0.50355,0.49055,0.48903,0.48946,0.48684,0.47511,0.48561,0.46246,0.45441,0.46538,0.4553,0.44426,0.44981,0.44817,0.44749,0.4393,0.43934,0.44134,0.44073,0.42698,0.4337,0.43025,0.43054],"valcls":[0.87845,0.72196,0.76833,0.61453,0.55824,0.49015,0.49266,0.43042,0.42267,0.4032,0.4083,0.38824,0.36542,0.34615,0.34266,0.3362,0.3334,0.32856,0.32229,0.32197,0.30379,0.3012,0.29805,0.29514,0.29334,0.28302,0.2862,0.29791,0.27847,0.27829,0.27181,0.27021,0.27087,0.26319,0.25959,0.25578,0.2592,0.25551,0.2525,0.25122,0.2565,0.25075,0.24812,0.24861,0.2401,0.24356,0.23923,0.2421,0.23987,0.23931,0.23629,0.23458,0.23277,0.23493,0.23292,0.23268,0.228,0.23206,0.23069,0.23092],"traincls":[1.44651,0.84343,0.75808,0.66573,0.57558,0.52501,0.47808,0.45499,0.43173,0.41372,0.39684,0.38044,0.373,0.36278,0.35234,0.34142,0.33596,0.33372,0.32118,0.32177,0.3138,0.30633,0.3023,0.29694,0.28958,0.28979,0.28421,0.28331,0.27873,0.27071,0.26903,0.26533,0.26299,0.26076,0.25638,0.25193,0.24994,0.24569,0.24631,0.24121,0.23574,0.2345,0.23284,0.23162,0.22513,0.22262,0.22125,0.21889,0.21558,0.21432,0.21067,0.20678,0.20402,0.20325,0.20006,0.19892,0.19614,0.19378,0.19183,0.19049]},"e5":{"m50":[0.78805,0.90993,0.91492,0.94618,0.95587,0.95969,0.96725,0.96855,0.96181,0.96752,0.96892,0.96901,0.9708,0.96959,0.97261,0.97435,0.97443,0.97392,0.97555,0.97167,0.9707,0.97634,0.97542,0.97535,0.97609,0.97601,0.97548,0.9763,0.9766,0.97721,0.97598,0.97614,0.97639,0.9768,0.97656,0.9767,0.97646,0.9762,0.97697,0.97615,0.97683,0.9753,0.97676,0.97573,0.97719,0.97666,0.97701,0.97711,0.97659,0.97633,0.97622,0.97692,0.97712,0.97687,0.97699,0.97669,0.97634,0.97676,0.97683,0.97681],"m5095":[0.39782,0.48448,0.51925,0.59051,0.64128,0.6723,0.69256,0.73195,0.69045,0.75052,0.75678,0.77366,0.79293,0.76935,0.80045,0.79616,0.81782,0.81352,0.82715,0.80872,0.81714,0.81194,0.82896,0.83615,0.83325,0.83706,0.83787,0.84114,0.84865,0.8483,0.84691,0.83817,0.84938,0.85914,0.86057,0.86195,0.85714,0.86019,0.86376,0.85067,0.86629,0.86412,0.86944,0.86462,0.87632,0.86989,0.8722,0.87945,0.87581,0.87675,0.87516,0.87614,0.8794,0.88295,0.88085,0.88019,0.88546,0.88209,0.88287,0.88439],"valbox":[1.73905,1.63638,1.52741,1.32807,1.18177,1.10012,1.06093,0.92776,1.09446,0.85438,0.84801,0.80018,0.73696,0.80916,0.71508,0.73526,0.66119,0.67536,0.63712,0.69939,0.67033,0.68767,0.64091,0.61959,0.62316,0.617,0.61109,0.60069,0.57942,0.58491,0.5763,0.61227,0.56914,0.54254,0.54409,0.5457,0.54974,0.53782,0.53458,0.56926,0.53195,0.53371,0.51798,0.52945,0.49655,0.51203,0.51072,0.49464,0.50133,0.49615,0.49889,0.49854,0.48932,0.47182,0.48442,0.4837,0.46904,0.47746,0.4798,0.4749],"valcls":[1.00512,0.73851,0.72895,0.61739,0.54158,0.50987,0.46857,0.44127,0.4589,0.4113,0.39495,0.38341,0.36024,0.37052,0.35996,0.34446,0.33209,0.34115,0.32075,0.32912,0.32201,0.32096,0.30991,0.30361,0.29906,0.29551,0.30344,0.29111,0.28617,0.28384,0.28393,0.29071,0.27899,0.26797,0.26931,0.26957,0.26937,0.26281,0.26172,0.27121,0.26209,0.26192,0.25666,0.26037,0.24817,0.25386,0.25395,0.24646,0.24639,0.24933,0.24956,0.24532,0.24184,0.23903,0.24121,0.24225,0.2382,0.23984,0.23957,0.23871],"traincls":[1.59627,0.90785,0.78458,0.67979,0.58879,0.53631,0.49063,0.46394,0.44325,0.42523,0.40429,0.39089,0.38077,0.36961,0.36324,0.35437,0.34559,0.34143,0.33255,0.32513,0.32433,0.31521,0.31183,0.30512,0.29833,0.29505,0.29198,0.29308,0.28523,0.28073,0.27623,0.27479,0.27211,0.26639,0.26462,0.26144,0.26124,0.25458,0.25018,0.25124,0.24732,0.24363,0.24321,0.24058,0.23485,0.23363,0.23159,0.23019,0.22566,0.22622,0.22252,0.21792,0.21591,0.21535,0.21159,0.2111,0.20774,0.20634,0.20542,0.20355]},"e5v11":{"m50":[0.83803,0.91731,0.91229,0.94323,0.95271,0.95688,0.96336,0.96517,0.961,0.96514,0.96909,0.96888,0.9699,0.96933,0.97027,0.96991,0.97411,0.97346,0.97383,0.9698,0.9698,0.97477,0.97537,0.97576,0.97519,0.97583,0.97574,0.97405,0.97561,0.9769,0.97508,0.97636,0.97604,0.97686,0.97603,0.98045,0.97679,0.97696,0.97723,0.97941,0.97613,0.97657,0.97621,0.97701,0.97739,0.97633,0.97685,0.97537,0.97682,0.97675,0.97688,0.97706,0.97708,0.97653,0.97679,0.97686,0.97691,0.97676,0.97695,0.9767],"m5095":[0.42291,0.53537,0.54573,0.6308,0.64891,0.67993,0.72706,0.73323,0.75164,0.76957,0.77908,0.76263,0.8052,0.80342,0.81434,0.82311,0.82776,0.81829,0.83138,0.81711,0.83893,0.84177,0.84949,0.8516,0.84462,0.8528,0.85328,0.85532,0.86502,0.86694,0.86421,0.86644,0.87264,0.87509,0.876,0.88294,0.87477,0.87755,0.87939,0.88505,0.88099,0.87769,0.88942,0.88631,0.89057,0.88072,0.88538,0.8871,0.89071,0.88819,0.88943,0.891,0.89262,0.89428,0.89491,0.89477,0.89792,0.89828,0.89658,0.89835],"valbox":[1.72705,1.46528,1.34333,1.16947,1.156,1.08122,0.94397,0.93089,0.84814,0.80914,0.79401,0.84307,0.69883,0.71147,0.67486,0.64611,0.63164,0.66872,0.62853,0.66402,0.59595,0.59223,0.56652,0.55705,0.58502,0.55538,0.5526,0.55128,0.52635,0.51956,0.52043,0.52175,0.50763,0.50148,0.49397,0.47966,0.50168,0.488,0.48355,0.47322,0.47644,0.48412,0.45434,0.46566,0.45358,0.47039,0.46182,0.45305,0.44571,0.45023,0.44978,0.44669,0.43831,0.43394,0.43383,0.43445,0.42327,0.42403,0.42626,0.42134],"valcls":[0.92992,0.70752,0.73593,0.61731,0.5336,0.50492,0.45336,0.43878,0.42389,0.41724,0.39343,0.38594,0.35182,0.35426,0.34523,0.3388,0.32504,0.32896,0.32015,0.3236,0.31207,0.3036,0.3038,0.29105,0.30162,0.28632,0.28717,0.28903,0.2812,0.27159,0.27175,0.26624,0.26723,0.26548,0.2622,0.25445,0.2583,0.25242,0.25102,0.25093,0.25236,0.25229,0.24542,0.24377,0.24033,0.24786,0.24181,0.25023,0.23753,0.24013,0.23596,0.23448,0.22994,0.2338,0.2336,0.23157,0.23063,0.22984,0.23127,0.23063],"traincls":[1.44642,0.84907,0.74867,0.66698,0.57203,0.52029,0.47685,0.44955,0.42996,0.41339,0.39384,0.38212,0.36839,0.36027,0.35447,0.34121,0.33677,0.33224,0.32473,0.31896,0.31356,0.30723,0.30327,0.29744,0.28874,0.28866,0.28401,0.28108,0.28175,0.27015,0.26778,0.26639,0.2623,0.25697,0.25487,0.25553,0.24859,0.24467,0.24096,0.24182,0.2358,0.23653,0.2308,0.22951,0.22449,0.22249,0.22003,0.21894,0.21472,0.21296,0.20997,0.20568,0.20457,0.20309,0.19962,0.19875,0.19557,0.19377,0.19116,0.19023]}};
+const CONTRASTS = [{"group":"Augmentation","short":"AUG","comparison":"E4 − E1","detail":"YOLOv8s · no CLAHE","d50":5.186000000000002,"d95":28.054999999999996,"dbox":-0.6662300000000001,"d50Str":"+5.19","d95Str":"+28.05","dboxStr":"−0.6662","takeaway":"Massive localisation and generalisation jump"},{"group":"Augmentation","short":"AUG","comparison":"E5 − E3","detail":"YOLOv8s · CLAHE","d50":5.671000000000004,"d95":28.439000000000004,"dbox":-0.7111999999999999,"d50Str":"+5.67","d95Str":"+28.44","dboxStr":"−0.7112","takeaway":"Same ~28 pp gain with CLAHE on"},{"group":"Augmentation","short":"AUG","comparison":"E4·11 − E2","detail":"YOLO11s · no CLAHE","d50":9.951999999999995,"d95":37.431000000000004,"dbox":-0.95193,"d50Str":"+9.95","d95Str":"+37.43","dboxStr":"−0.9519","takeaway":"Rescues YOLO11s from spatial memorisation"},{"group":"Augmentation","short":"AUG","comparison":"E5·11 − E3·11","detail":"YOLO11s · CLAHE","d50":9.328000000000003,"d95":37.608,"dbox":-0.97746,"d50Str":"+9.33","d95Str":"+37.61","dboxStr":"−0.9775","takeaway":"Largest single gain in the study"},{"group":"Architecture","short":"ARCH","comparison":"E2 − E1","detail":"no AUG · no CLAHE","d50":-4.7679999999999945,"d95":-8.882000000000001,"dbox":0.25586,"d50Str":"−4.77","d95Str":"−8.88","dboxStr":"+0.2559","takeaway":"YOLOv8s dominates unaugmented"},{"group":"Architecture","short":"ARCH","comparison":"E3·11 − E3","detail":"no AUG · CLAHE","d50":-3.6209999999999964,"d95":-7.879999999999998,"dbox":0.2185600000000001,"d50Str":"−3.62","d95Str":"−7.88","dboxStr":"+0.2186","takeaway":"YOLOv8s still leads with CLAHE"},{"group":"Architecture","short":"ARCH","comparison":"E4·11 − E4","detail":"AUG · no CLAHE","d50":-0.002000000000002,"d95":0.49400000000000555,"dbox":-0.029839999999999978,"d50Str":"0.00","d95Str":"+0.49","dboxStr":"−0.0298","takeaway":"YOLO11s edges ahead once augmented"},{"group":"Architecture","short":"ARCH","comparison":"E5·11 − E5","detail":"AUG · CLAHE","d50":0.036000000000002697,"d95":1.2889999999999957,"dbox":-0.04770000000000002,"d50Str":"+0.04","d95Str":"+1.29","dboxStr":"−0.0477","takeaway":"YOLO11s edge grows with CLAHE"},{"group":"CLAHE","short":"CLAHE","comparison":"E3 − E1","detail":"YOLOv8s · no AUG","d50":-0.5560000000000009,"d95":-1.0070000000000023,"dbox":0.05718999999999985,"d50Str":"−0.56","d95Str":"−1.01","dboxStr":"+0.0572","takeaway":"Hurts YOLOv8s localisation"},{"group":"CLAHE","short":"CLAHE","comparison":"E5 − E4","detail":"YOLOv8s · AUG","d50":-0.07099999999999884,"d95":-0.6229999999999958,"dbox":0.012220000000000009,"d50Str":"−0.07","d95Str":"−0.62","dboxStr":"+0.0122","takeaway":"Still hurts YOLOv8s"},{"group":"CLAHE","short":"CLAHE","comparison":"E3·11 − E2","detail":"YOLO11s · no AUG","d50":0.5909999999999971,"d95":-0.004999999999999449,"dbox":0.019889999999999963,"d50Str":"+0.59","d95Str":"0.00","dboxStr":"+0.0199","takeaway":"Neutral without augmentation"},{"group":"CLAHE","short":"CLAHE","comparison":"E5·11 − E4·11","detail":"YOLO11s · AUG","d50":-0.032999999999994145,"d95":0.17199999999999438,"dbox":-0.005640000000000034,"d50Str":"−0.03","d95Str":"+0.17","dboxStr":"−0.0056","takeaway":"Consistently helps YOLO11s when augmented"}];
+const H2H = {"all":42,"last30":26,"last10":10,"meanA":"0.8931","meanB":"0.8948","boxA":"0.4378","boxB":"0.4332"};
+const byKey = Object.fromEntries(RUNS.map(r => [r.key, r]));
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f4 = n => n.toFixed(4);
+const f3 = n => n.toFixed(3);
+
+/* ---------------------------------------------------------------- tables */
+function renderLeaderboard(){
+  const sorted = [...RUNS].sort((a,b) => b.bestM5095 - a.bestM5095);
+  document.getElementById("lbBody").innerHTML = sorted.map((r,i) => {
+    const gapClass = r.gap > 0.5 ? "bad" : (r.gap < 0.1 ? "good" : "mid");
+    const config = `<span class="flag ${r.clahe ? "on" : "off"}">CLAHE</span><span class="flag ${r.aug ? "on" : "off"}">AUG</span>`;
+    return `<tr id="run-${r.key}" class="${i === 0 ? "best-row" : ""}">
+      <td class="rank ${i < 3 ? "top" : ""}">${i + 1}</td>
+      <td class="run-cell"><span class="run-id" title="docs/results/${esc(r.folder)}/results.csv">${esc(r.name)}</span><span class="model-tag ${r.model === "YOLO11s" ? "m11" : "m8"}">${r.model}</span></td>
+      <td><span class="config-flags" title="CLAHE ${r.clahe ? "on" : "off"} · augmentation ${r.aug ? "on" : "off"}">${config}</span></td>
+      <td class="num">${r.bestEp}<br><span class="muted small">${r.fitStr}</span></td>
+      <td class="num strong">${r.bestM5095Str}</td>
+      <td class="num">${r.bestM50Str3} <span class="muted">/ ${r.peakStr3}</span></td>
+      <td class="num">${r.pStr3} / ${r.rStr3} / ${r.f1Str3}</td>
+      <td class="num">${r.boxStr3} / ${r.clsStr3}</td>
+      <td class="num ${gapClass}">${r.gapStr}</td>
+      <td class="num">${r.epochs} <span class="muted">/ ${r.minutesStr}m</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function runFor(model, clahe, aug){
+  return RUNS.find(r => r.model === model && r.clahe === clahe && r.aug === aug);
+}
+
+function renderMatrix(){
+  const best = [...RUNS].sort((a,b) => b.bestM5095 - a.bestM5095)[0];
+  const cell = r => {
+    if(!r) return '<span class="matrix-cell">—</span>';
+    return `<a class="matrix-cell ${r.key === best.key ? "best" : ""}" href="#run-${r.key}">
+      <span class="mc-top"><span class="mc-run">${esc(r.name)}</span>${r.key === best.key ? '<span class="mc-star">best</span>' : ""}</span>
+      <span class="mc-val">${r.bestM5095Str}</span>
+      <span class="mc-meta">mAP@50–95 · ${r.epochs} ep</span>
+    </a>`;
+  };
+  const panel = model => `<div class="mblock">
+    <div class="mhead"><b>${model}</b><span>${model === "YOLOv8s" ? "CNN baseline" : "C2PSA attention"}</span></div>
+    <div class="mgrid">
+      <div></div><div class="mcol">CLAHE off</div><div class="mcol">CLAHE on</div>
+      <div class="mlabel">AUG off</div>${cell(runFor(model,false,false))}${cell(runFor(model,true,false))}
+      <div class="mlabel">AUG on</div>${cell(runFor(model,false,true))}${cell(runFor(model,true,true))}
+    </div>
+  </div>`;
+  document.getElementById("matrixTable").innerHTML = panel("YOLOv8s") + panel("YOLO11s");
+}
+
+function renderContrasts(){
+  let html = "";
+  for(const group of ["Augmentation","Architecture","CLAHE"]){
+    html += `<tr><td colspan="6" style="background:#f1f5f9;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#475569">${group}</td></tr>`;
+    for(const c of CONTRASTS.filter(x => x.group === group)){
+      const cls = c.d95 > 0.0001 ? "good" : (c.d95 < -0.0001 ? "bad" : "mid");
+      const boxCls = c.dbox < 0 ? "good" : (c.dbox > 0 ? "bad" : "mid");
+      html += `<tr>
+        <td><span class="chip" style="font-size:10.5px">${c.short}</span></td>
+        <td><b>${esc(c.comparison)}</b><br><span class="muted" style="font-size:11.5px">${esc(c.detail)}</span></td>
+        <td class="num ${c.d50 > 0.0001 ? "good" : (c.d50 < -0.0001 ? "bad" : "mid")}">${c.d50Str}</td>
+        <td class="num ${cls}">${c.d95Str}</td>
+        <td class="num ${boxCls}">${c.dboxStr}</td>
+        <td>${esc(c.takeaway)}</td>
+      </tr>`;
+    }
+  }
+  document.getElementById("contrastBody").innerHTML = html;
+}
+
+function renderClaheTable(){
+  const rows = CONTRASTS.filter(c => c.group === "CLAHE").map(c => {
+    const model = c.detail.startsWith("YOLOv8s") ? "YOLOv8s" : "YOLO11s";
+    const setting = c.detail.split("·")[1].trim();
+    const verdict = c.d95 > 0.05 ? "helps" : (c.d95 < -0.05 ? "hurts" : "neutral");
+    const cls = verdict === "helps" ? "good" : (verdict === "hurts" ? "bad" : "mid");
+    return `<tr>
+      <td><span class="model-tag ${model === "YOLO11s" ? "m11" : "m8"}">${model}</span></td>
+      <td>${setting}</td>
+      <td class="num ${cls}">${c.d95Str}</td>
+      <td class="num ${c.dbox < 0 ? "good" : "bad"}">${c.dboxStr}</td>
+      <td class="${cls}">${verdict}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("claheBody").innerHTML = rows;
+}
+
+const NOTEBOOKS = {
+  e1: "e1_yolov8s.ipynb", e2: "e2_yolo11s.ipynb", e3: "e3_clahe.ipynb",
+  e3v11: null, e4: "e4_aug.ipynb", e4v11: "e4_yolo11s_aug.ipynb",
+  e5: "e5_clahe_aug.ipynb", e5v11: "e5_yolo11s_clahe_aug.ipynb"
+};
+function renderFiles(){
+  document.getElementById("filesBody").innerHTML = RUNS.map(r => {
+    const nb = NOTEBOOKS[r.key];
+    const nbCell = nb
+      ? `<a href="../notebooks/${nb}">${nb}</a>`
+      : `<span class="muted">pending — mirrors <span class="mono">e3_clahe.ipynb</span> with yolo11s.pt</span>`;
+    return `<tr>
+      <td><b>${esc(r.name)}</b> · ${r.model}</td>
+      <td><span class="mono">docs/results/${esc(r.folder)}/</span></td>
+      <td><a href="results/${esc(r.folder)}/results.csv">results.csv</a></td>
+      <td>${nbCell}</td>
+    </tr>`;
+  }).join("");
+}
+
+/* ----------------------------------------------------------------- charts */
+const CHART_W = 920;
+let chartUid = 0;
+
+function lineChart(host, cfg){
+  const H = cfg.height || 430;
+  const m = {l: cfg.ml || 62, r: cfg.mr || 22, t: 20, b: cfg.mb || 46};
+  const pw = CHART_W - m.l - m.r;
+  const ph = H - m.t - m.b;
+  const X = v => m.l + (v - cfg.xMin) / (cfg.xMax - cfg.xMin) * pw;
+  const Y = v => m.t + (cfg.yMax - v) / (cfg.yMax - cfg.yMin) * ph;
+
+  const uid = "clip" + (++chartUid);
+  let out = `<svg viewBox="0 0 ${CHART_W} ${H}" role="img" aria-label="${esc(cfg.aria || "Line chart")}" preserveAspectRatio="xMidYMid meet">`;
+  out += `<defs><clipPath id="${uid}"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+
+  (cfg.bands || []).forEach(b => {
+    const x1 = X(Math.max(b.from, cfg.xMin));
+    const x2 = X(Math.min(b.to, cfg.xMax));
+    const y1 = Y(Math.min(b.to ?? cfg.yMax, cfg.yMax));
+    const y2 = Y(Math.max(b.from ?? cfg.yMin, cfg.yMin));
+    if(b.isX){
+      out += `<rect x="${x1}" y="${m.t}" width="${Math.max(0, x2 - x1)}" height="${ph}" fill="${b.color || "#f0fdf4"}"/>`;
+      if(b.label) out += `<text x="${(x1 + x2) / 2}" y="${m.t + 14}" text-anchor="middle" class="band-label">${esc(b.label)}</text>`;
+    } else {
+      out += `<rect x="${m.l}" y="${y1}" width="${pw}" height="${Math.max(0, y2 - y1)}" fill="${b.color || "#f0fdf4"}"/>`;
+      if(b.label) out += `<text x="${m.l + 8}" y="${y1 + 14}" class="band-label">${esc(b.label)}</text>`;
+    }
+  });
+
+  cfg.yTicks.forEach(t => {
+    const yy = Y(t);
+    out += `<line x1="${m.l}" y1="${yy}" x2="${CHART_W - m.r}" y2="${yy}" class="grid-line"/>`;
+    out += `<text x="${m.l - 9}" y="${yy + 4}" text-anchor="end" class="axis-text">${cfg.yFmt ? cfg.yFmt(t) : t}</text>`;
+  });
+  cfg.xTicks.forEach(t => {
+    const xx = X(t);
+    out += `<line x1="${xx}" y1="${m.t}" x2="${xx}" y2="${H - m.b}" class="grid-line v"/>`;
+    out += `<text x="${xx}" y="${H - m.b + 20}" text-anchor="middle" class="axis-text">${t}</text>`;
+  });
+  out += `<line x1="${m.l}" y1="${H - m.b}" x2="${CHART_W - m.r}" y2="${H - m.b}" class="axis-line"/>`;
+  if(cfg.yLabel) out += `<text transform="translate(15 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" class="axis-title">${esc(cfg.yLabel)}</text>`;
+  if(cfg.xLabel) out += `<text x="${m.l + pw / 2}" y="${H - 5}" text-anchor="middle" class="axis-title">${esc(cfg.xLabel)}</text>`;
+
+  let body = "";
+  cfg.series.forEach(s => {
+    const pts = [];
+    s.data.forEach((v, i) => {
+      const x = cfg.xMin + i;
+      if(v === null || v === undefined || x > cfg.xMax) return;
+      pts.push([x, v]);
+    });
+    if(!pts.length) return;
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+    body += `<path d="${d}" class="series-line" stroke="${s.color}"${s.dash ? ' stroke-dasharray="7 5"' : ""}/>`;
+    if(s.marker) body += `<circle cx="${X(s.marker.x).toFixed(1)}" cy="${Y(s.marker.y).toFixed(1)}" r="3.7" fill="${s.color}" class="marker"/>`;
+  });
+  out += `<g clip-path="url(#${uid})">${body}</g>`;
+
+  (cfg.annotations || []).forEach(a => {
+    out += `<text x="${X(a.x).toFixed(1)}" y="${Y(a.y).toFixed(1)}" text-anchor="${a.anchor || "middle"}" fill="${a.color || "#475569"}" font-size="11" font-weight="700" font-family="system-ui,sans-serif">${esc(a.text)}</text>`;
+  });
+
+  if(cfg.hover){
+    out += `<g class="hover-g" style="display:none"><line class="hover-line" x1="0" y1="${m.t}" x2="0" y2="${H - m.b}"/></g>`;
+    out += `<rect class="hover-rect" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/>`;
+  }
+  out += `</svg>`;
+  if(cfg.hover) out += `<div class="chart-tip"></div>`;
+  host.innerHTML = out;
+
+  if(!cfg.hover) return;
+  const svg = host.querySelector("svg");
+  const tip = host.querySelector(".chart-tip");
+  const hg = host.querySelector(".hover-g");
+  const overlay = host.querySelector(".hover-rect");
+  const hide = () => { hg.style.display = "none"; tip.style.display = "none"; };
+  const move = e => {
+    const r = svg.getBoundingClientRect();
+    const vx = (e.clientX - r.left) / r.width * CHART_W;
+    if(vx < m.l - 2 || vx > CHART_W - m.r + 2){ hide(); return; }
+    let ep = Math.round(cfg.xMin + (vx - m.l) / pw * (cfg.xMax - cfg.xMin));
+    ep = Math.max(cfg.xMin, Math.min(cfg.xMax, ep));
+    const sx = X(ep);
+    const line = hg.querySelector("line");
+    line.setAttribute("x1", sx); line.setAttribute("x2", sx);
+    hg.style.display = "";
+    const rows = cfg.series.map(s => ({s, v: s.data[ep - cfg.xMin]}))
+      .filter(x => x.v !== null && x.v !== undefined)
+      .sort((a, b) => b.v - a.v);
+    if(!rows.length){ hide(); return; }
+    tip.innerHTML = `<div class="tip-head">Epoch ${ep}</div>` + rows.map(x =>
+      `<div class="tip-row"><span class="tip-name"><span class="tip-dot" style="background:${x.s.color}"></span>${esc(x.s.short)}</span><b>${x.v.toFixed(4)}</b></div>`
+    ).join("");
+    tip.style.display = "block";
+    const hostR = host.getBoundingClientRect();
+    const left = (sx / CHART_W) * r.width + (r.left - hostR.left);
+    tip.style.left = Math.max(102, Math.min(hostR.width - 102, left)) + "px";
+  };
+  overlay.addEventListener("pointermove", move);
+  overlay.addEventListener("pointerleave", hide);
+}
+
+const CURVE_FILTERS = [
+  {id:"all", label:"All 8"},
+  {id:"v8", label:"YOLOv8s"},
+  {id:"v11", label:"YOLO11s"},
+  {id:"off", label:"AUG off"},
+  {id:"on", label:"AUG on"},
+];
+const curveState = {filter:"all", hidden:new Set()};
+
+function filterMatch(r){
+  switch(curveState.filter){
+    case "v8": return r.model === "YOLOv8s";
+    case "v11": return r.model === "YOLO11s";
+    case "off": return !r.aug;
+    case "on": return r.aug;
+    default: return true;
+  }
+}
+
+function renderCurveFilters(){
+  const host = document.getElementById("curveFilters");
+  host.innerHTML = CURVE_FILTERS.map(f => `<button type="button" data-filter="${f.id}" class="${f.id === curveState.filter ? "active" : ""}">${f.label}</button>`).join("");
+  host.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    curveState.filter = b.dataset.filter;
+    curveState.hidden.clear();
+    drawCurves();
+  }));
+}
+
+function renderCurveLegend(){
+  const host = document.getElementById("curveLegend");
+  host.innerHTML = RUNS.map(r => {
+    const active = filterMatch(r) && !curveState.hidden.has(r.key);
+    return `<button type="button" class="legend-item ${active ? "" : "dim"}" data-key="${r.key}" aria-pressed="${active}">
+      <span class="legend-line ${r.aug ? "" : "dashed"}" style="--c:${r.color}"></span>
+      <span>${esc(r.label)}</span><b>${r.bestM5095Str}</b>
+    </button>`;
+  }).join("");
+  host.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const key = b.dataset.key;
+    const r = byKey[key];
+    if(!filterMatch(r)) curveState.filter = "all";
+    if(curveState.hidden.has(key)) curveState.hidden.delete(key); else curveState.hidden.add(key);
+    drawCurves();
+  }));
+}
+
+function drawCurves(){
+  renderCurveFilters();
+  const host = document.getElementById("curveChart");
+  const visible = RUNS.filter(r => filterMatch(r) && !curveState.hidden.has(r.key));
+  if(!visible.length){
+    host.innerHTML = '<div class="chart-empty">No runs match this filter. Choose another filter or click a legend item to bring a run back.</div>';
+    renderCurveLegend();
+    return;
+  }
+  const series = visible.map(r => ({
+    key:r.key, short:r.name, label:r.label, color:r.color, dash:!r.aug,
+    data:DATA[r.key].m5095, marker:{x:r.bestEp, y:r.bestM5095}
+  }));
+  lineChart(host, {
+    height: 440, aria: "Validation mAP50-95 training curves for the eight experiments",
+    xMin:1, xMax:60, xTicks:[1,10,20,30,40,50,60],
+    yMin:0.2, yMax:0.91, yTicks:[0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9], yFmt:v => v.toFixed(1),
+    xLabel:"Epoch", yLabel:"Validation mAP@50–95",
+    series, hover:true
+  });
+  renderCurveLegend();
+}
+
+function drawGap(){
+  const series = RUNS.map(r => ({
+    key:r.key, short:r.name, label:r.label, color:r.color, dash:!r.aug,
+    data: DATA[r.key].valcls.map((v, i) => v - DATA[r.key].traincls[i])
+  }));
+  lineChart(document.getElementById("gapChart"), {
+    height: 390, aria: "Validation minus training classification loss for the eight experiments",
+    xMin:1, xMax:60, xTicks:[1,10,20,30,40,50,60],
+    yMin:0, yMax:2.1, yTicks:[0,0.5,1,1.5,2], yFmt:v => v.toFixed(1),
+    xLabel:"Epoch", yLabel:"val − train classification loss",
+    bands:[{isX:false, from:0, to:0.2, color:"#f0fdf4"}],
+    series
+  });
+  document.getElementById("gapLegend").innerHTML = RUNS.map(r =>
+    `<span class="legend-item"><span class="legend-line ${r.aug ? "" : "dashed"}" style="--c:${r.color}"></span><span>${esc(r.label)}</span><b>${r.gapStr}</b></span>`
+  ).join("");
+}
+
+function drawHead(){
+  lineChart(document.getElementById("headChart"), {
+    height: 360, aria: "E4 vs E5 YOLO11s validation mAP50-95, epochs 31 to 60",
+    xMin:31, xMax:60, xTicks:[31,35,40,45,50,55,60],
+    yMin:0.855, yMax:0.902, yTicks:[0.86,0.87,0.88,0.89,0.90], yFmt:v => v.toFixed(2),
+    xLabel:"Epoch", yLabel:"Validation mAP@50–95",
+    bands:[{isX:true, from:50.5, to:60.5, color:"#ecfdf5", label:"final 10 epochs"}],
+    series:[
+      {short:"E5·11", label:"E5 · YOLO11s · CLAHE + AUG", color:byKey.e5v11.color, data:DATA.e5v11.m5095.slice(30)},
+      {short:"E4·11", label:"E4 · YOLO11s · AUG", color:byKey.e4v11.color, data:DATA.e4v11.m5095.slice(30)}
+    ]
+  });
+  document.getElementById("headLegend").innerHTML = `
+    <span class="legend-item"><span class="legend-line" style="--c:${byKey.e5v11.color}"></span><span>E5·11 · CLAHE + AUG</span><b>${byKey.e5v11.bestM5095Str}</b></span>
+    <span class="legend-item"><span class="legend-line" style="--c:${byKey.e4v11.color}"></span><span>E4·11 · AUG</span><b>${byKey.e4v11.bestM5095Str}</b></span>`;
+}
+
+function drawDeltas(){
+  const min = -10, max = 40, span = max - min;
+  const sorted = [...CONTRASTS].sort((a,b) => b.d95 - a.d95);
+  const ticks = [-10,0,10,20,30,40];
+  const tickHtml = ticks.map((t, i) => {
+    const pos = (t - min) / span * 100;
+    const style = i === 0 ? "left:0;transform:none" : (i === ticks.length - 1
+      ? "left:100%;transform:translateX(-100%)"
+      : `left:${pos}%;transform:translateX(-50%)`);
+    return `<span style="${style}">${t > 0 ? "+" + t : t}</span>`;
+  }).join("");
+  const rows = sorted.map(c => {
+    const left = (Math.min(0, c.d95) - min) / span * 100;
+    const width = Math.abs(c.d95) / span * 100;
+    const cls = c.d95 > 0.05 ? "pos" : (c.d95 < -0.05 ? "neg" : "zero");
+    const label = `${c.short} · ${c.detail}`;
+    return `<div class="delta-row">
+      <div class="delta-label"><b>${esc(label)}</b><span>${esc(c.comparison)}</span></div>
+      <div class="delta-track" title="${esc(c.comparison)}: ${c.d95Str} pp">
+        <div class="delta-zero"></div>
+        <div class="delta-bar ${cls}" style="left:${left}%;width:${Math.max(width, 0.35)}%"></div>
+      </div>
+      <div class="delta-val ${cls}">${c.d95Str}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("deltaChart").innerHTML = `
+    <div class="delta-scale"><div class="spacer"></div><div class="track">${tickHtml}</div><div></div></div>
+    ${rows}`;
+}
+
+function fillHeadlineStats(){
+  document.getElementById("h2hAll").textContent = `${H2H.all}/60`;
+  document.getElementById("h2h30").textContent = `${H2H.last30}/30`;
+  document.getElementById("h2h10").textContent = `${H2H.last10}/10`;
+  document.getElementById("h2hMean").textContent = H2H.meanB;
+}
+
+function scrollSpy(){
+  const links = [...document.querySelectorAll(".navlinks a")];
+  const sections = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if(!en.isIntersecting) return;
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+    });
+  }, {rootMargin:"-35% 0px -60% 0px"});
+  sections.forEach(s => io.observe(s));
+}
+
+renderLeaderboard();
+renderMatrix();
+renderContrasts();
+renderClaheTable();
+renderFiles();
+drawCurves();
+drawGap();
+drawHead();
+drawDeltas();
+fillHeadlineStats();
+scrollSpy();
+</script>
+</body>
+</html>
