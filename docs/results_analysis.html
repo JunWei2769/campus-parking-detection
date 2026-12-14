@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Results &amp; analysis — 8-experiment factorial study</title>
+<title>Results &amp; analysis — 8 experiments + held-out test</title>
 <style>
 :root{
   --ink:#13202f; --muted:#5d6b7e; --bg:#eef2f7; --card:#fff; --line:#dbe3ee;
@@ -62,6 +62,7 @@ section{padding:46px 0 0;scroll-margin-top:70px}
 .sectionlead{max-width:830px;color:#334155;margin:0 0 18px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.grid2>*{min-width:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:var(--shadow)}
 .card h3{margin-bottom:7px}
 .card p:last-child{margin-bottom:0}
@@ -220,7 +221,7 @@ td.mid{color:#b45309;font-weight:700}
 .totop{font-size:12px;font-weight:700}
 @media (max-width:900px){
   .statgrid,.h2h-stats{grid-template-columns:repeat(2,1fr)}
-  .grid3,.obs,.decision{grid-template-columns:1fr}
+  .grid3,.grid2,.obs,.decision{grid-template-columns:1fr}
   .split{grid-template-columns:1fr}
   .delta-scale,.delta-row{grid-template-columns:190px minmax(220px,1fr) 56px}
 }
@@ -240,6 +241,14 @@ td.mid{color:#b45309;font-weight:700}
   .chart-host{min-width:640px}
   .matrix2{grid-template-columns:1fr}
 }
+.figgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:13px}
+.fig{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow)}
+.fig img{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.fig figcaption{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.45}
+.evidence{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.evidence .chip{font-family:var(--mono);font-size:11px;font-weight:600}
+.evidence a:hover{text-decoration:underline}
+@media (max-width:900px){.figgrid{grid-template-columns:1fr}}
 @media print{
   .nav,.seg,.totop{display:none}
   body{background:#fff}
@@ -260,6 +269,7 @@ td.mid{color:#b45309;font-weight:700}
       <a href="#overfitting">Overfitting</a>
       <a href="#factorial">Ablation</a>
       <a href="#interaction">Interaction</a>
+      <a href="#test">Test</a>
       <a href="#decision">Decision</a>
       <a href="#reproduce">Reproduce</a>
     </nav>
@@ -268,11 +278,12 @@ td.mid{color:#b45309;font-weight:700}
 
 <header class="hero" id="overview">
   <div class="wrap">
-    <div class="kicker">WQF7006 · Campus parking detection · validation study</div>
+    <div class="kicker">WQF7006 · Campus parking detection · validation + held-out test</div>
     <h1>Eight runs, one winner — and the ranking <em>flips</em> when augmentation is switched on</h1>
-    <p class="lead">A complete 2×2×2 factorial ablation of architecture (YOLOv8s vs YOLO11s), preprocessing (CLAHE on/off) and training-time augmentation (the declared 7-switch block on/off). All eight models were trained under the same locked C4 protocol and selected on the 551-image validation split.</p>
+    <p class="lead">A complete 2×2×2 factorial ablation of architecture (YOLOv8s vs YOLO11s), preprocessing (CLAHE on/off) and training-time augmentation (the declared 7-switch block on/off). All eight models were trained under the same locked C4 protocol and selected on the 551-image validation split. The pre-declared E5·11 finalist was then evaluated once on the 1,295-image held-out test split.</p>
     <div class="chips">
       <span class="chip teal">8 experiments</span>
+      <span class="chip green">held-out test complete</span>
       <span class="chip">2×2×2 factorial</span>
       <span class="chip blue">YOLOv8s</span>
       <span class="chip violet">YOLO11s</span>
@@ -285,9 +296,9 @@ td.mid{color:#b45309;font-weight:700}
     </div>
     <div class="statgrid">
       <div class="stat" style="--accent:#0f766e">
-        <div class="k">Best mAP@50–95</div>
-        <div class="v" id="statBest">0.8984</div>
-        <div class="s">E5·11 — YOLO11s + CLAHE + augmentation</div>
+        <div class="k">Held-out test mAP@50–95</div>
+        <div class="v" id="statBest">0.9194</div>
+        <div class="s">E5·11 — val 0.8984 · 1,295 test images</div>
       </div>
       <div class="stat" style="--accent:#2563eb">
         <div class="k">Augmentation effect</div>
@@ -570,35 +581,147 @@ td.mid{color:#b45309;font-weight:700}
   </div>
 </section>
 
+<!-- =================================================================== test -->
+<section id="test">
+  <div class="sechead">
+    <div>
+      <div class="eyebrow"><span class="num">08</span> Held-out test</div>
+      <h2>E5·11 on the test split — one pass, no tuning</h2>
+    </div>
+    <span class="chip green">test complete</span>
+  </div>
+  <p class="sectionlead">The validation winner was evaluated once on the 1,295-image held-out test split, using the <span class="mono">best.pt</span> selected on validation. The test metrics were not used to choose, tune or recalibrate the model.</p>
+
+  <div class="statgrid">
+    <div class="stat" style="--accent:#0f766e">
+      <div class="k">Test mAP@50–95</div>
+      <div class="v">0.9194</div>
+      <div class="s">+2.10 pp vs validation 0.8984</div>
+    </div>
+    <div class="stat" style="--accent:#2563eb">
+      <div class="k">Test mAP@50</div>
+      <div class="v">0.9891</div>
+      <div class="s">+1.24 pp vs validation 0.9767</div>
+    </div>
+    <div class="stat" style="--accent:#7c3aed">
+      <div class="k">Test P / R / F1</div>
+      <div class="v">0.9873</div>
+      <div class="s">P 0.9918 · R 0.9829 · F1 0.9873</div>
+    </div>
+    <div class="stat" style="--accent:#0f766e">
+      <div class="k">Per-class AP@50–95</div>
+      <div class="v" style="font-size:24px">0.9322 / 0.9065</div>
+      <div class="s">free_slot / occupied_slot</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:13px">
+    <div class="card">
+      <h3>Validation → test</h3>
+      <div class="table-wrap" style="box-shadow:none;border:none">
+        <table>
+          <thead><tr><th>Metric</th><th class="num">Val (551)</th><th class="num">Test (1,295)</th><th class="num">Δ</th></tr></thead>
+          <tbody>
+            <tr><td><b>mAP@50–95</b></td><td class="num">0.8984</td><td class="num"><b>0.9194</b></td><td class="num good">+2.10 pp</td></tr>
+            <tr><td>mAP@50</td><td class="num">0.9767</td><td class="num">0.9891</td><td class="num good">+1.24 pp</td></tr>
+            <tr><td>Precision</td><td class="num">0.9845</td><td class="num">0.9918</td><td class="num good">+0.73 pp</td></tr>
+            <tr><td>Recall</td><td class="num">0.9534</td><td class="num">0.9829</td><td class="num good">+2.95 pp</td></tr>
+            <tr><td>F1</td><td class="num">0.9687</td><td class="num">0.9873</td><td class="num good">+1.86 pp</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Val metrics are the epoch-60 best checkpoint; test uses the same weights. Deltas are test minus validation.</p>
+    </div>
+    <div class="card">
+      <h3>Per-class test AP</h3>
+      <div class="table-wrap" style="box-shadow:none;border:none">
+        <table>
+          <thead><tr><th>Class</th><th class="num">P</th><th class="num">R</th><th class="num">AP@50</th><th class="num">AP@50–95</th></tr></thead>
+          <tbody>
+            <tr><td><b>free_slot</b></td><td class="num">0.9879</td><td class="num">0.9779</td><td class="num">0.9884</td><td class="num strong">0.9322</td></tr>
+            <tr><td><b>occupied_slot</b></td><td class="num">0.9957</td><td class="num">0.9879</td><td class="num">0.9899</td><td class="num strong">0.9065</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Mean of the two class APs gives 0.9194 mAP@50–95; mean P/R gives F1 0.9873.</p>
+    </div>
+  </div>
+
+  <div class="callout good" style="margin-top:13px">
+    <b>Held-out test protocol.</b> One evaluation of the pre-declared E5·11 checkpoint on 1,295 CLAHE test images, with default Ultralytics confidence/IoU settings. No test metric was used for checkpoint selection or tuning. The test split was not evaluated for E4·11 or any other run.
+  </div>
+
+  <div class="card" style="margin-top:13px">
+    <h3>Why test is higher than validation</h3>
+    <p class="small">Test is a different, more balanced 7-day set; val is a 3-day mini-val with one day per weather and a much higher occupied-slot share. The higher test result is consistent with an easier/more balanced split, not with a better model or test leakage.</p>
+    <div class="table-wrap" style="box-shadow:none;border:none">
+      <table>
+        <thead><tr><th>Split</th><th class="num">Frames</th><th class="num">Capture days</th><th class="num">Sunny / Overcast / Rainy</th><th class="num">Free boxes</th><th class="num">Occupied boxes</th></tr></thead>
+        <tbody>
+          <tr><td>Validation</td><td class="num">551</td><td class="num">3</td><td class="num">171 / 174 / 171</td><td class="num">6,691 (33%)</td><td class="num">13,580 (67%)</td></tr>
+          <tr><td><b>Test</b></td><td class="num">1,295</td><td class="num">7</td><td class="num">542 / 360 / 366</td><td class="num">21,871 (47%)</td><td class="num">24,621 (53%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">The split is day-aware: test capture days are disjoint from train and val, and an exact-duplicate check found 0 cross-split images. Report the composition whenever the test result is compared with val.</p>
+  </div>
+
+  <div class="figgrid">
+    <figure class="fig">
+      <a href="results/e5_yolo11s_clahe_aug/confusion_matrix_normalized.png" target="_blank" rel="noopener"><img src="results/e5_yolo11s_clahe_aug/confusion_matrix_normalized.png" alt="Normalized confusion matrix for the E5-11 test pass"></a>
+      <figcaption><b>Normalized confusion matrix.</b> Most mass is on the correct free/occupied diagonal; the background row and column capture false positives and missed detections.</figcaption>
+    </figure>
+    <figure class="fig">
+      <a href="results/e5_yolo11s_clahe_aug/BoxPR_curve.png" target="_blank" rel="noopener"><img src="results/e5_yolo11s_clahe_aug/BoxPR_curve.png" alt="Box precision-recall curve for the E5-11 test pass"></a>
+      <figcaption><b>Box precision-recall curve.</b> AP@50 0.9884 (free) / 0.9899 (occupied); AP@50–95 0.9322 / 0.9065.</figcaption>
+    </figure>
+  </div>
+
+  <div class="callout info" style="margin-top:13px">
+    <b>Latency note.</b> The reported <b>35.9 FPS</b> is throughput on 100 preprocessed CLAHE validation images at batch 8 on the T4; it excludes the OpenCV CLAHE pass. Do not present it as single-image deployment latency — benchmark the full CLAHE + inference path on the target hardware.
+  </div>
+
+  <h3 style="margin-top:18px">Test evidence</h3>
+  <div class="evidence">
+    <a class="chip mono" href="results/e5_yolo11s_clahe_aug/test_summary.json">test_summary.json</a>
+    <a class="chip mono" href="results/e5_yolo11s_clahe_aug/test_summary.csv">test_summary.csv</a>
+    <a class="chip mono" href="results/e5_yolo11s_clahe_aug/confusion_matrix_normalized.png">confusion_matrix_normalized.png</a>
+    <a class="chip mono" href="results/e5_yolo11s_clahe_aug/BoxPR_curve.png">BoxPR_curve.png</a>
+    <a class="chip mono" href="results/e5_yolo11s_clahe_aug/BoxF1_curve.png">BoxF1_curve.png</a>
+  </div>
+</section>
+
 <!-- =============================================================== decision -->
 <section id="decision">
   <div class="sechead">
     <div>
-      <div class="eyebrow"><span class="num">08</span> Deployment choice</div>
+      <div class="eyebrow"><span class="num">09</span> Deployment choice</div>
       <h2>Two defensible picks, depending on the inference pipeline</h2>
     </div>
   </div>
-  <p class="sectionlead">Both finalists are YOLO11s with augmentation. The choice is whether the deployment path can afford an extra CLAHE step before inference.</p>
+  <p class="sectionlead">E5·11 is now test-confirmed; E4·11 remains the untested simplicity fallback. The choice is whether the deployment path can afford an extra CLAHE step before inference.</p>
   <div class="decision">
     <div class="pick primary">
-      <span class="ptag">Best accuracy</span>
+      <span class="ptag">Best accuracy · test-confirmed</span>
       <h3>E5 · YOLO11s + CLAHE + AUG</h3>
       <div class="path">e5_yolo11s_clahe_aug/weights/best.pt</div>
-      <div class="big">0.8984 <span>mAP@50–95</span></div>
+      <div class="big">0.9194 <span>test mAP@50–95</span></div>
+      <div class="small muted" style="margin-bottom:4px">val 0.8984 · 1,295 test images</div>
       <ul>
-        <li>Lowest validation box loss in the study: <b>0.4213</b></li>
-        <li>Peak mAP@50 <b>0.980</b>; best epoch 60 (still improving)</li>
-        <li>Beats E4·11 by <b>0.17 pp</b> overall; wins 10/10 in the final 10 epochs</li>
+        <li>Held-out test: <b>0.9194 mAP@50–95</b>, P/R/F1 0.9918 / 0.9829 / 0.9873</li>
+        <li>Lowest validation box loss in the study: <b>0.4213</b>; best epoch 60</li>
+        <li>Beats E4·11 by <b>0.17 pp on validation</b>; wins 10/10 in the final 10 epochs</li>
         <li>Requires the exact same CLAHE transform at inference (OpenCV, clip 2.0, 8×8, LAB L)</li>
       </ul>
     </div>
     <div class="pick secondary">
-      <span class="ptag">Best simplicity / accuracy</span>
+      <span class="ptag">Best simplicity · val-only</span>
       <h3>E4 · YOLO11s + AUG</h3>
       <div class="path">e4_yolo11s_aug/weights/best.pt</div>
-      <div class="big">0.8966 <span>mAP@50–95</span></div>
+      <div class="big">0.8966 <span>val mAP@50–95</span></div>
+      <div class="small muted" style="margin-bottom:4px">no held-out test pass</div>
       <ul>
-        <li>Only <b>0.17 pp</b> behind E5·11, with no CLAHE step at inference</li>
+        <li>Only <b>0.17 pp</b> behind E5·11 on validation, with no CLAHE step at inference</li>
         <li>Tied on mAP@50 <b>0.9770</b>; F1 <b>0.9701</b></li>
         <li>Lowest validation classification loss: <b>0.2280</b></li>
         <li>Simpler, lower-latency deployment path; best default if CLAHE cannot be added safely</li>
@@ -608,7 +731,9 @@ td.mid{color:#b45309;font-weight:700}
   <div class="caveats">
     <h3>Before locking the choice</h3>
     <ul>
-      <li><b>Validation only.</b> These are val metrics (551 images). The 1,295-image test split has not been run; do not tune or select on test.</li>
+      <li><b>Test status.</b> E5·11 has one held-out test pass (1,295 images); E4·11 is still validation-only. Do not compare their test numbers — only E5 has one.</li>
+      <li><b>Test composition.</b> Test uses 7 days, more sunny frames and a more balanced free/occupied ratio than the 3-day val split. Test &gt; val is consistent with an easier/more balanced split, not proof of better generalisation.</li>
+      <li><b>Test was used once.</b> Do not rerun it, tune thresholds on it, or use it to re-select the model.</li>
       <li><b>One seed per cell.</b> There are no repeats or confidence intervals. Differences under ~1 pp (E4 vs E4·11 vs E5·11; all CLAHE effects) are directional, not settled. The 28–38 pp augmentation effects are far larger than plausible seed noise.</li>
       <li><b>Best-checkpoint selection uses the same val split that is reported.</b> All runs share this protocol, so the comparison is fair, but the absolute values are optimistic.</li>
       <li><b>Early-stopped runs are not “faster”.</b> The AUG-off runs stop at 26–29 epochs because validation collapsed; that is a failure mode, not an efficiency gain.</li>
@@ -622,11 +747,11 @@ td.mid{color:#b45309;font-weight:700}
 <section id="reproduce">
   <div class="sechead">
     <div>
-      <div class="eyebrow"><span class="num">09</span> Provenance</div>
+      <div class="eyebrow"><span class="num">10</span> Provenance</div>
       <h2>Reproduce and audit</h2>
     </div>
   </div>
-  <p class="sectionlead">Every number on this page is computed from the eight raw Ultralytics <span class="mono">results.csv</span> files now copied under <span class="mono">docs/results/</span>. Training notebooks and the locked protocol live in the repository.</p>
+  <p class="sectionlead">Every validation number is computed from the eight raw Ultralytics <span class="mono">results.csv</span> files under <span class="mono">docs/results/</span>. The held-out test section is sourced from <span class="mono">test_summary.json</span> / <span class="mono">test_summary.csv</span> in the E5·11 evidence folder.</p>
   <div class="table-wrap">
     <table class="files" aria-label="Result files and notebooks">
       <thead><tr><th>Run</th><th>Run folder</th><th>Results</th><th>Training notebook</th></tr></thead>
@@ -637,12 +762,13 @@ td.mid{color:#b45309;font-weight:700}
     <div class="card">
       <h3>How the metrics were computed</h3>
       <p class="small">Fitness follows Ultralytics 8.4.224: <span class="mono">0.1·mAP@50 + 0.9·mAP@50–95</span>. The “best” row is the checkpoint with maximum validation fitness; ties resolve to the earlier epoch. F1 is the harmonic mean of the precision and recall at that checkpoint. The val−train gap is the final epoch's <span class="mono">val/cls_loss − train/cls_loss</span>.</p>
-      <p class="small" style="margin-bottom:0">Deltas are computed from the 5-decimal CSV values and displayed in percentage points for mAP; Δ val box is in absolute loss units. 4-dp metrics are rounded half-up.</p>
+      <p class="small">Deltas are computed from the 5-decimal CSV values and displayed in percentage points for mAP; Δ val box is in absolute loss units. 4-dp metrics are rounded half-up.</p>
+      <p class="small" style="margin-bottom:0">Test metrics come from one <span class="mono">model.val(split="test", imgsz=960, batch=8)</span> on 1,295 CLAHE test images, using the validation-selected <span class="mono">best.pt</span> and default confidence/IoU settings. Per-class AP is read from <span class="mono">test_summary.json</span>.</p>
     </div>
     <div class="card">
       <h3>Scope and status</h3>
       <p class="small">Dataset: CNR-EXT + ACPDS campus parking frames, two classes. Training and validation are fixed across all runs; CLAHE images are derived offline with byte-identical labels. All runs use Ultralytics 8.4.224 on a Colab T4.</p>
-      <p class="small" style="margin-bottom:0"><b>Status:</b> validation study complete (8/8 runs). The single final test pass is a separate group step and is not included here. The E3·11 notebook is still pending; the run mirrors <span class="mono">e3_clahe.ipynb</span> with only the checkpoint swapped to <span class="mono">yolo11s.pt</span>.</p>
+      <p class="small" style="margin-bottom:0"><b>Status:</b> validation study complete (8/8 runs). The held-out test pass is complete for E5·11 only; E4·11 and the other runs remain validation-only. The E3·11 notebook is still pending; the run mirrors <span class="mono">e3_clahe.ipynb</span> with only the checkpoint swapped to <span class="mono">yolo11s.pt</span>.</p>
     </div>
   </div>
 </section>
@@ -650,7 +776,7 @@ td.mid{color:#b45309;font-weight:700}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <div>Campus parking detection · WQF7006 · results generated from the eight validation <span class="mono">results.csv</span> files.<br>No test-set data was used for tuning or selection.</div>
+    <div>Campus parking detection · WQF7006 · eight validation runs plus one held-out E5·11 test pass.<br>No test-set data was used for tuning or model selection.</div>
     <div><a class="totop" href="#overview">Back to top ↑</a></div>
   </div>
 </footer>

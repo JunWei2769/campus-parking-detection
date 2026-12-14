@@ -1,0 +1,2 @@
+,best_val_epoch,val_mAP50,val_mAP5095,val_fitness,test_mAP50,test_mAP5095,test_P,test_R,test_F1
+e5_yolo11s_clahe_aug,60.0,0.9767,0.8984,0.9062,0.9891,0.9194,0.9918,0.9829,0.9873

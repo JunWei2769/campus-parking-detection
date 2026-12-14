@@ -1,0 +1,37 @@
+{
+  "run": "e5_yolo11s_clahe_aug",
+  "weights": "/content/campus-parking-detection-278778a/runs/e5_yolo11s_clahe_aug/weights/best.pt",
+  "weights_sha256": "dac514043fa41c3a89147c9e4c33305703a734102b2144bd037b8155f1136176",
+  "data_yaml": "/content/campus-parking-detection-278778a/runs/_inputs/test_e5_yolo11s_clahe_aug/dataset.yaml",
+  "split": "test",
+  "test_images": 1295,
+  "test_labels": 1295,
+  "team_revision": "278778a35dc09fb27aea9d96d3f453ea97b9e670",
+  "repo_commit": "278778a35dc09fb27aea9d96d3f453ea97b9e670",
+  "drive_run": "/content/drive/MyDrive/Sem 1 - Shared/WQF7006 COMPUTER VISION AND IMAGE PROCESSING/Assignment/runs/e5_yolo11s_clahe_aug",
+  "drive_testpass": "/content/drive/MyDrive/Sem 1 - Shared/WQF7006 COMPUTER VISION AND IMAGE PROCESSING/Assignment/runs/e5_yolo11s_clahe_aug_testpass",
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "ultralytics": "8.4.224",
+  "test_mAP50": 0.989117526691517,
+  "test_mAP5095": 0.9193588502933683,
+  "test_precision": 0.9917574332026762,
+  "test_recall": 0.9828859285748677,
+  "test_f1": 0.9873017523295483,
+  "per_class": [
+    {
+      "class": "free_slot",
+      "precision": 0.9878550286985665,
+      "recall": 0.9779159617758676,
+      "ap50": 0.988360622379074,
+      "ap": 0.9321921514884547
+    },
+    {
+      "class": "occupied_slot",
+      "precision": 0.9956598377067858,
+      "recall": 0.9878558953738679,
+      "ap50": 0.98987443100396,
+      "ap": 0.906525549098282
+    }
+  ]
+}
