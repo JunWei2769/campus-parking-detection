@@ -44,12 +44,14 @@ The checkpoint is loaded on the first detection request.
    Expect **9 total, 3 free, 6 occupied, 66.7% occupancy**. This view works
    without the checkpoint and is explicitly marked as a reference.
 4. Upload another parking image to run inference on it. The displayed occupancy
-   uses only slots detected above the selected confidence threshold.
+   uses detections that pass the internal confidence threshold of 0.10.
+   The upload box asks for images under 300 KB. The app checks the original
+   file before decoding and blocks detection at 330,000 bytes or larger.
 
 ## Implementation
 
 The app applies CLAHE on LAB luminance with clip limit 2.0 and an 8×8 grid.
-Ultralytics predicts at input size 960 with confidence 0.25 by default,
+Ultralytics predicts at input size 960 with an internal confidence threshold of 0.10,
 IoU 0.70 for non-maximum suppression, and a maximum of 300 detections.
 The training augmentation stays in training. The app draws predictions in
 original image coordinates. Timing is Ultralytics' model inference time,

@@ -18,7 +18,9 @@ DEFAULT_WEIGHTS = ROOT.parent / "runs/e5_yolo11s_clahe_aug/weights/best.pt"
 E5_SHA256 = "dac514043fa41c3a89147c9e4c33305703a734102b2144bd037b8155f1136176"
 CLASSES = {0: "free_slot", 1: "occupied_slot"}
 COLORS = {0: (25, 214, 146), 1: (255, 94, 107)}
-DEFAULT_CONFIDENCE = 0.25
+DEFAULT_CONFIDENCE = 0.10
+MAX_UPLOAD_BYTES = 330_000
+OVERSIZE_MESSAGE = "Your uploaded image is too large. Please upload an image under 300 KB!"
 
 
 @dataclass(frozen=True)
@@ -110,24 +112,38 @@ CSS = """
 #header {border-bottom: 1px solid #334155; padding-bottom: 18px; margin-bottom: 6px}
 #header h1 {font-size: clamp(28px, 4vw, 46px); letter-spacing: -.04em; margin-bottom: 4px}
 .metrics {display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 8px 0 12px}
-.metric {background: #132033; color: #eef5ff; border: 1px solid #334155; border-radius: 12px; padding: 14px 16px}
-.metric span {display: block; color: #b8c7db; font-size: 13px}
+.metric {background: #ffffff; color: #172235; border: 1px solid #d4dce8; border-radius: 12px; padding: 14px 16px}
+.metric span {display: block; color: #475569; font-size: 13px}
 .metric strong {display: block; font-size: 30px; font-variant-numeric: tabular-nums}
-.metric-1 strong, .free {color: #19d692}
-.metric-2 strong, .occupied {color: #ff5e6b}
+.metric-1 strong, .free {color: #087653}
+.metric-2 strong, .occupied {color: #b42338}
 #views {align-items: start}
 .legend {display: flex; gap: 16px; padding: 5px 0}
 @media (max-width: 700px) {.metrics {grid-template-columns: repeat(2, 1fr)}}
 """
 
 
+def read_upload(filepath):
+    path = Path(filepath)
+    if path.stat().st_size >= MAX_UPLOAD_BYTES:
+        raise ValueError(OVERSIZE_MESSAGE)
+    with Image.open(path) as image:
+        return np.array(ImageOps.exif_transpose(image).convert("RGB"))
+
+
 def build_app(weights, device):
-    def predict(rgb, confidence):
-        if rgb is None:
+    def predict(filepath, sample_selected):
+        if not filepath and not sample_selected:
             return None, cards(), "Upload an image or load the labeled sample."
         try:
+            rgb = read_upload(filepath) if filepath else load_sample()
+        except ValueError as error:
+            return None, cards(), str(error)
+        except OSError:
+            return None, cards(), "Could not open the image. Please upload a valid image file."
+        try:
             detector = load_detector(weights)
-            slots, milliseconds = detect(detector, rgb, confidence, device)
+            slots, milliseconds = detect(detector, rgb, DEFAULT_CONFIDENCE, device)
         except ValueError as error:
             return None, cards(), str(error)
         except Exception:
@@ -135,7 +151,7 @@ def build_app(weights, device):
             return None, cards(), "Inference failed. Check the terminal for details."
         total, free, occupied, occupancy = summarize(slots)
         status = "No slots detected." if not total else "E5·11 prediction"
-        if np.array_equal(rgb, load_sample()):
+        if not filepath and sample_selected:
             _, label_free, label_occupied, _ = summarize(sample_labels(rgb.shape[1], rgb.shape[0]))
             status += (f"  ·  Sample reference: {label_free} free / {label_occupied} occupied"
                        f"  ·  Absolute free-count error: {abs(free - label_free)}")
@@ -146,24 +162,36 @@ def build_app(weights, device):
     def show_reference():
         rgb = load_sample()
         slots = sample_labels(rgb.shape[1], rgb.shape[0])
-        return rgb, annotate(rgb, slots), cards(summarize(slots)), (
+        return None, rgb, True, annotate(rgb, slots), cards(summarize(slots)), (
             "Reference view · Human annotations for the CNR-EXT sample"
         )
 
     hint = ("Checkpoint found. Its checksum is verified on first inference."
             if weights.is_file() else
             "E5·11 checkpoint missing. The labeled sample and its reference view are available.")
+    def preview_upload(filepath):
+        if not filepath:
+            return None, False, None, cards(), hint
+        try:
+            rgb = read_upload(filepath)
+        except ValueError as error:
+            return None, False, None, cards(), str(error)
+        except OSError:
+            return None, False, None, cards(), "Could not open the image. Please upload a valid image file."
+        return rgb, False, None, cards(), hint
+
     with gr.Blocks(title="Campus Parking Monitor", analytics_enabled=False) as app:
         gr.Markdown("# Campus Parking Monitor\nWQF7006 · E5·11 / YOLO11s + CLAHE", elem_id="header")
         metrics = gr.HTML(cards())
+        sample_selected = gr.State(False)
         with gr.Row(elem_id="views"):
             with gr.Column():
-                source = gr.Image(label="Input image", type="numpy", sources=["upload"], height=360, format="png")
+                source = gr.File(label="Upload an image (under 300 KB)", file_types=["image"],
+                                 file_count="single", type="filepath", height=110)
+                preview = gr.Image(label="Input preview", interactive=False, height=250, format="png")
                 with gr.Row():
                     sample = gr.Button("Load labeled sample")
                     reference = gr.Button("View sample labels")
-                confidence = gr.Slider(0.05, 0.95, value=DEFAULT_CONFIDENCE, step=0.05,
-                                       label="Confidence threshold")
                 run = gr.Button("Run detection", variant="primary")
             with gr.Column():
                 result = gr.Image(label="Annotated image", interactive=False, height=360, format="png")
@@ -171,11 +199,13 @@ def build_app(weights, device):
                         '<span class="occupied">■ Occupied</span></div>')
                 status = gr.Markdown(hint)
         outputs = [result, metrics, status]
-        source.input(lambda: (None, cards(), hint), outputs=outputs, queue=False)
-        sample.click(lambda: (load_sample(), None, cards(), hint),
-                     outputs=[source, *outputs], api_name="load_sample")
-        reference.click(show_reference, outputs=[source, *outputs], api_name="view_reference")
-        run.click(predict, inputs=[source, confidence], outputs=outputs, api_name="detect")
+        preview_outputs = [preview, sample_selected, *outputs]
+        source.upload(preview_upload, inputs=source, outputs=preview_outputs, queue=False)
+        source.clear(lambda: preview_upload(None), outputs=preview_outputs, queue=False)
+        sample.click(lambda: (None, load_sample(), True, None, cards(), hint),
+                     outputs=[source, *preview_outputs], api_name="load_sample")
+        reference.click(show_reference, outputs=[source, *preview_outputs], api_name="view_reference")
+        run.click(predict, inputs=[source, sample_selected], outputs=outputs, api_name="detect")
     return app
 
 
