@@ -7,11 +7,13 @@ parking datasets (CNR-EXT + ACPDS) with classes `free_slot` / `occupied_slot`.
 
 | path | what lives there |
 |---|---|
-| `scripts/` | ETL and (later) training code |
-| `notebooks/` | segmented training workflow: `00_config` (protocol record) · `01_smoke` · one notebook per experiment (E1–E5) · `compare_e1_e2` (val-only winner) · `results_all` (single test pass + audit) — all repo-relative |
-| `docs/` | project plan, pre-coding review, ETL walkthrough slides, interactive C4 protocol explainer (`c4_protocol_interactive.html`) |
-| `dataset/` | raw frames in source folders (`acpds/`, `cnr_ext/`) + label sources (`metadata/`) — **not in git**, see below |
-| `dataset_final/` | ETL output: labels, manifest, drop log, report, QA overlays tracked; `images/` is rebuilt by the ETL |
+| `scripts/` | dataset ETL, CNR-EXT flattening/renaming, and the CLAHE preprocessing/evidence generator |
+| `notebooks/` | training notebooks for the eight-run factorial study, the E1/E2 validation decision, and the single E5·11 held-out test pass |
+| `docs/` | project plan, pre-coding review, ETL slides, protocol (C4), preprocessing evidence, and the results package |
+| `dataset/` | raw frames in source folders (`acpds/`, `cnr_ext/`) + label sources (`metadata/`) — **not in git** |
+| `dataset_final/` | ETL output: labels, `dataset.yaml`, manifest, drop log, report and QA overlays are tracked; `images/` is rebuilt by the ETL |
+| `dataset_final_clahe/` | derived CLAHE tree: `dataset.yaml` + `preprocess_report.txt` tracked; images/labels regenerated |
+| `runs/` | gitignored local workspace; after cleanup it keeps only the two finalist `best.pt` weights. The full run archive is on the team Drive |
 
 ## Get the raw data (excluded from the repo)
 
@@ -47,55 +49,63 @@ python3 scripts/build_dataset.py             # full build + QA overlays
 The script is deterministic and **hard-fails** if any count deviates from the verified
 values — see `dataset_final/etl_report.txt` for the run record.
 
-## Build the CLAHE copy (Phase 3)
+## Build the CLAHE copy
 
-E3/E5 read the derived `dataset_final_clahe/` tree (same labels, CLAHE-enhanced pixels).
-The same script also writes the committed before/after evidence pack in
-`docs/preprocessing/` — open `docs/preprocessing/preprocessing_evidence.html`
-for the illustrated version. Build it with:
+E3/E5 and their companion runs read the derived `dataset_final_clahe/` tree (same labels,
+CLAHE-enhanced pixels). The same script writes the committed before/after evidence pack in
+`docs/preprocessing/` — open `docs/preprocessing/preprocessing_evidence.html` for the
+illustrated version.
 
 ```bash
 python3 scripts/preprocess_clahe.py --dry-run   # verify counts + print the sample plan
 python3 scripts/preprocess_clahe.py             # build the tree + evidence pack
 ```
 
-## Run the experiments (E1–E5)
+## Experiment notebooks
 
-The notebooks are **pure repo-relative code** — they work wherever the repo lives:
-locally on a CUDA GPU, or on a remote GPU session where the repo folder has been
-placed; each notebook locates the repo root itself. The team decision (9 Dec) stands:
-the *reported* comparisons (E1–E5) all execute on one environment, and every results
-table records its label (e.g. `colab-T4`, `local-RTX4050`).
+The reported study is a **2×2×2 factorial matrix** — architecture (YOLOv8s / YOLO11s) ×
+CLAHE (off / on) × augmentation (off / on) — plus the single held-out test pass for the
+validation winner.
 
-1. **Read `notebooks/00_config.ipynb` first** — the protocol record: the locked C4
-   values and every experiment's one declared change. Training notebooks copy that
-   block verbatim; `results_all` audits each run's `args.yaml` against it.
-2. **The dataset lives in the repo** (`dataset_final/`): labels, `dataset.yaml` and
-   the ETL reports are tracked in git; the 1.4 GB `images/` tree is rebuilt by
-   `python3 scripts/build_dataset.py` when absent. Every notebook hard-verifies the
-   frozen counts (2,528 / 551 / 1,295) before anything trains.
-3. **`01_smoke` first** (2 epochs, never reported), then `e1_yolov8s` and
-   `e2_yolo11s` — same environment, one sitting. Runs land in the repo's gitignored
-   `runs/` folder.
-4. **`compare_e1_e2`** picks the winner on **val only**; record it by setting
-   `WINNER` in `00_config` and the e3–e5 notebooks (one-line edit each) and
-   committing — that edit is the Phase-3 decision.
-5. **Phase 3:** `e3_clahe`, `e4_aug`, `e5_clahe_aug` (e3/e5 need
-   `dataset_final_clahe/` — built by `python3 scripts/preprocess_clahe.py`).
-6. **`results_all`** runs the single test pass on the declared runs, audits protocol
-   identity across the runs' `args.yaml`, prints the overall table (and FPS if a mAP
-   tie needs it).
-7. **Evidence → repo:** after each run, copy `args.yaml`, `results.csv` and the
-   curve plot from `runs/<name>/` into `docs/results/<name>/` and commit with the
-   environment label. On a remote VM, `runs/` is ephemeral — copy artifacts out
-   before the session ends.
+| notebook | role |
+|---|---|
+| `compare_e1_e2.ipynb` | validation-only E1 vs E2 decision (YOLOv8s vs YOLO11s) |
+| `e1_yolov8s.ipynb` | E1 — YOLOv8s baseline, original images, all augmentation off |
+| `e2_yolo11s.ipynb` | E2 — YOLO11s baseline |
+| `e3_clahe.ipynb` | E3 — YOLOv8s + CLAHE |
+| `e4_aug.ipynb` | E4 — YOLOv8s + declared augmentation |
+| `e4_yolo11s_aug.ipynb` | E4 companion — YOLO11s + augmentation |
+| `e5_clahe_aug.ipynb` | E5 — YOLOv8s + CLAHE + augmentation |
+| `e5_yolo11s_clahe_aug.ipynb` | E5 companion — YOLO11s + CLAHE + augmentation |
+| `e5_yolo11s_testpass.ipynb` | the single pre-declared held-out test pass for E5·11 |
 
-The C4 protocol values live in `notebooks/00_config.ipynb` — every experiment
-notebook is that block plus exactly one declared change; `docs/c4_protocol_interactive.html`
-explains each knob and the team decisions behind it.
+The E3·11 companion notebook is pending the teammate's latest revision; its run and
+evidence are already included. The E4/E5 notebooks mount the team Drive; the full run
+archive lives there. Exact executed configurations are recorded in
+`docs/results/<run>/args.yaml` — more reliable than any notebook revision.
+
+The locked C4 protocol is documented in `docs/training_protocol_c4.md` and
+`docs/c4_protocol_interactive.html`.
+
+## Results package
+
+- **`docs/results_analysis.html`** — the main results page: 8-run validation leaderboard,
+  2×2×2 ablation, training curves, overfitting analysis, and the E5·11 held-out test section.
+- **`docs/results/<run>/`** — validation evidence: `args.yaml`, `results.csv`, `results.png`.
+- **`docs/results/e5_yolo11s_clahe_aug/`** — additionally holds the held-out test evidence:
+  `test_summary.json`, `test_summary.csv`, confusion matrix and PR/F1 curves.
+- **Team Drive `Assignment/runs/`** — full run archive, including `best.pt`, `last.pt`,
+  batch images and the complete `e5_yolo11s_clahe_aug_testpass` folder. Local `runs/`
+  keeps only the two finalist weights after cleanup.
+
+Headline result: **E5·11** (YOLO11s + CLAHE + augmentation) is the validation winner
+(`0.8984` mAP@50–95) and scored **`0.9194` mAP@50–95 / `0.9891` mAP@50** on the
+1,295-image held-out test split. E4·11 is the validation-only simplicity fallback
+(`0.8966`). The test result was used once and not for selection or tuning; test > val is
+explained by the easier/more balanced test split, as documented on the results page.
 
 ## Status
 
-Pre-coding checklist: `docs/pre_coding_changes.md` · protocol: **locked** (C4 —
-decisions recorded 2 + 9 Dec 2026, see `docs/c4_protocol_interactive.html`).
-Next: smoke → **E1**, the first fine-tuning run.
+Complete: all eight validation runs, the E1/E2 validation decision, and the single E5·11
+held-out test pass. Results and test evidence are in `docs/results/`; the full run archive
+is on the team Drive. The E3/E3·11 notebook revision is still pending from the teammate.

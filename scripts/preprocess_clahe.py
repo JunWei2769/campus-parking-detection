@@ -75,7 +75,7 @@ IMGSZ = 960
 PAD_VALUE = 114
 SEED = 0
 
-# --- E4/E5 declared augmentation block (notebooks/00_config.ipynb) -------------
+# --- E4/E5 declared augmentation block (docs/training_protocol_c4.md) ----------
 AUG = dict(hsv_h=0.015, hsv_s=0.7, hsv_v=0.4, degrees=10.0,
            translate=0.1, scale=0.5, fliplr=0.5)
 

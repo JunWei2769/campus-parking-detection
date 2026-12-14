@@ -1,8 +1,9 @@
 # C4 — Training Protocol: every knob to lock before E1
 
 **Purpose:** the brief requires a *documented protocol* (and explicitly rejects "download and
-run a pretrained model"). Every experiment E1–E5 is **this table plus exactly one declared
-change** — so the values below must be locked once, before the first run, and never re-tuned
+run a pretrained model"). Every experiment in the study — E1–E5 plus the three YOLO11s
+companion runs — is **this table plus exactly one declared change** (the companions change
+only the checkpoint) — so the values below must be locked once, before the first run, and never re-tuned
 mid-comparison. If a number ever changes, both runs of the affected comparison are re-run.
 
 **How to use this file:** it is the team's decision form. The `Proposed` column is based on our
@@ -32,8 +33,8 @@ low/mid-spec laptops. Two knob classes keep that fair:
 
 Two additional rules:
 
-1. **A head-to-head comparison runs on ONE environment.** E1 and E2 — and each of E3/E4/E5
-   against its baseline — must execute on the same machine; never split a comparison pair
+1. **A head-to-head comparison runs on ONE environment.** E1 and E2 — and each E3/E4/E5 pair
+   (YOLOv8s vs YOLO11s) against its baseline — must execute on the same machine; never split a comparison pair
    across GPUs. If the team must move environments mid-project, the baseline re-runs in the
    new environment first.
 2. **Record the environment per run.** Every results table gains an `environment` label
@@ -111,7 +112,7 @@ switches below is forced to **0** for E1/E2/E3.
 | Knob | What it is | How training uses it | Why it must be explicit | Proposed | Decision |
 |---|---|---|---|---|---|
 | 🔴 `seed` | The RNG seed for init + data shuffling | Same seed + same inputs → same shuffled order; the report's reproducibility claim | Avoids "which run was the good one?" — and the brief demands a stated protocol | **0** | ☐ |
-| 🟡 `project` / `name` | Where the run folder goes | Ultralytics writes `weights/`, `args.yaml`, `results.csv`, curve plots, `train_batch*.jpg` here | Naming convention keeps E1–E5 runs findable; every results table additionally records the run's environment label (§0 rule 2) | `runs/e1_yolov8s`, `runs/e2_yolo11s`, `runs/e3_clahe`, … | ☐ |
+| 🟡 `project` / `name` | Where the run folder goes | Ultralytics writes `weights/`, `args.yaml`, `results.csv`, curve plots, `train_batch*.jpg` here | Naming convention keeps all eight runs findable; every results table additionally records the run's environment label (§0 rule 2) | `runs/e1_yolov8s`, `runs/e2_yolo11s`, `runs/e3_clahe`, `runs/e3_yolo11s_clahe`, `runs/e4_yolo11s_aug`, `runs/e5_yolo11s_clahe_aug` | ☐ |
 | 🟡 `save_period` | Checkpoint interval | -1 → saves `best.pt` + `last.pt` only | Enough; periodic snapshots waste disk | `-1` | ☐ |
 | 🟡 `cache` | Pre-loads images in RAM | Speeds epochs, no effect on results | Runtime knob — enable on machines with spare RAM, off otherwise | `False` (local) · optional `True` on Colab | ☐ |
 | 🟡 `workers` | Dataloader processes | Throughput only — no effect on results | Perf only | `8` | ☐ |
@@ -124,20 +125,24 @@ switches below is forced to **0** for E1/E2/E3.
    documented caveat) → tiebreak mAP@0.5:0.95 → then FPS. Under a 3-set decision, selection
    happens on **val** and the test pass happens once, at the very end.
 2. **One-variable rule:** E3/E4/E5 each change exactly one thing vs the winning baseline
-   (E3 → CLAHE images; E4 → the declared augmentation block; E5 → both).
+   (E3 → CLAHE images; E4 → the declared augmentation block; E5 → both). The E3·11/E4·11/E5·11
+   companions then change only the checkpoint to YOLO11s.
 3. **Re-lock rule:** any protocol number changed mid-project re-runs every affected comparison.
-4. **C5 proof:** after the first run, open `runs/e1_yolov8s/args.yaml` and confirm all twelve
-   augmentation values are 0 — that file is the checklist's C5 evidence.
+4. **C5 proof:** open `docs/results/e1_yolov8s/args.yaml` (the committed evidence copy) and
+   confirm all twelve augmentation values are 0 — that file is the checklist's C5 evidence.
 
 ---
 
 ## Appendix · What the first run will produce (and what we check)
 
-`runs/e1_yolov8s/` will contain: `weights/{best,last}.pt` · `args.yaml` (the protocol proof) ·
-`results.csv` (per-epoch metrics) · loss/PR/confusion figures · `train_batch*.jpg` mosaics.
+The full `runs/e1_yolov8s/` archive on Drive contains: `weights/{best,last}.pt` · `args.yaml`
+(the protocol proof) · `results.csv` (per-epoch metrics) · loss/PR/confusion figures ·
+`train_batch*.jpg` mosaics. The committed evidence in `docs/results/e1_yolov8s/` keeps
+`args.yaml`, `results.csv` and `results.png`.
 Immediate post-run checks: (1) `args.yaml` shows the twelve zeros → tick C5; (2) loss curves
-sane and converged → epochs confirmed; (3) prediction overlays on a handful of test frames →
-the first honest look at the model. Then E2 repeats with `yolo11s.pt` and identical everything.
+sane and converged → epochs confirmed; (3) prediction overlays on a handful of validation
+frames → the first honest look at the model. Then E2 repeats with `yolo11s.pt` and identical
+everything.
 
 ---
 
