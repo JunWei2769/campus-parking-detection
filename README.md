@@ -70,6 +70,7 @@ validation winner.
 | notebook | role |
 |---|---|
 | `compare_e1_e2.ipynb` | validation-only E1 vs E2 decision (YOLOv8s vs YOLO11s) |
+| `compare_all_experiments.ipynb` | eight-run validation leaderboard, factorial contrasts, and test-model selection |
 | `e1_yolov8s.ipynb` | E1 — YOLOv8s baseline, original images, all augmentation off |
 | `e2_yolo11s.ipynb` | E2 — YOLO11s baseline |
 | `e3_clahe.ipynb` | E3 — YOLOv8s + CLAHE |
