@@ -44,7 +44,7 @@ OCCUPIED = (255, 94, 107)    # RGB, result
 EXCLUDED = (245, 190, 70)    # RGB, OKU / excluded
 PENDING = (255, 180, 50)     # RGB, first corner / polygon points
 BLACK = (20, 20, 20)
-DEFAULT_CONFIDENCE = 0.50
+DEFAULT_CONFIDENCE = 0.25
 DEFAULT_AUTO_CONFIDENCE = 0.05
 
 MODE_RECT = "Rectangle · 2 clicks"
